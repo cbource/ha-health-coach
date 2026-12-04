@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from custom_components.health_coach import statistics as stats
 
@@ -26,27 +28,62 @@ def test_summarise_peak() -> None:
     assert stats.summarise_peak([]) is None
 
 
-async def test_fetch_without_recorder_returns_empty(hass: HomeAssistant) -> None:
-    from homeassistant.util import dt as dt_util
+def test_summarise_daily_totals_excludes_today_and_takes_the_last_days() -> None:
+    today = 1_000_000.0
+    day = 86_400.0
+    rows = [
+        {"start": today - 8 * day, "change": 9000},  # too old for days=3
+        {"start": today - 3 * day, "change": 6000},
+        {"start": today - 2 * day, "change": 8000},
+        {"start": today - 1 * day, "change": 10000},
+        {"start": today, "change": 123},  # today's partial day: excluded
+        {"start": today - 4 * day, "change": None},  # gap: ignored
+    ]
+    assert stats.summarise_daily_totals(rows, today, 3) == 8000
+    assert stats.summarise_daily_totals(rows, today, 30) == pytest.approx(8250)
 
+
+def test_summarise_daily_totals_accepts_datetimes_and_handles_nothing() -> None:
+    before = datetime(2026, 12, 4, tzinfo=UTC).timestamp()
+    rows = [{"start": datetime(2026, 12, 3, tzinfo=UTC), "change": 7000}]
+    assert stats.summarise_daily_totals(rows, before, 7) == 7000
+    assert stats.summarise_daily_totals([], before, 7) is None
+    assert stats.summarise_daily_totals([{"change": 5}], before, 7) is None
+
+
+async def test_fetch_without_recorder_returns_empty(hass: HomeAssistant) -> None:
     now = dt_util.utcnow()
     assert await stats._fetch(hass, now, now, {"sensor.x"}, "day", {"mean"}) == {}
 
 
-async def test_mean_baselines_maps_keys(hass: HomeAssistant) -> None:
-    fake = {
-        "sensor.hr": [{"mean": 60.0}, {"mean": 70.0}],
-        "sensor.hrv": [],
-    }
-    with patch.object(stats, "_fetch", AsyncMock(return_value=fake)) as fetch:
+async def test_fetch_swallows_recorder_errors(hass: HomeAssistant) -> None:
+    hass.config.components.add("recorder")
+    now = dt_util.utcnow()
+    with patch.object(stats, "get_instance", side_effect=RuntimeError("boom")):
+        assert await stats._fetch(hass, now, now, {"sensor.x"}, "day", {"mean"}) == {}
+
+
+async def test_mean_baselines_queries_each_sensor_with_its_own_units(
+    hass: HomeAssistant,
+) -> None:
+    """HRV (ms) and sleep (min) are both durations, so they need separate queries."""
+
+    async def fake(hass_, start, end, ids, period, types, units=None):
+        (entity,) = ids
+        return {entity: [{"mean": {"sensor.hr": 60.0, "sensor.w": 78.0}.get(entity)}]}
+
+    with patch.object(stats, "_fetch", AsyncMock(side_effect=fake)) as fetch:
         result = await stats.async_mean_baselines(
-            hass, {"rhr": "sensor.hr", "hrv": "sensor.hrv", "weight": "sensor.w"}, 7
+            hass,
+            {"rhr": "sensor.hr", "weight": "sensor.w", "gap": "sensor.gap"},
+            7,
+            {"weight": {"mass": "kg"}},
         )
-    assert result == {"rhr": 65.0, "hrv": None, "weight": None}
-    args = fetch.await_args.args
-    assert args[3] == {"sensor.hr", "sensor.hrv", "sensor.w"}
-    assert args[4] == "day"
-    assert args[5] == {"mean"}
+    assert result == {"rhr": 60.0, "weight": 78.0, "gap": None}
+    calls = {call.args[3].copy().pop(): call.args[6:] for call in fetch.await_args_list}
+    assert calls["sensor.w"] == ({"mass": "kg"},)
+    assert calls["sensor.hr"] == (None,)
+    assert all(call.args[4] == "day" and call.args[5] == {"mean"} for call in fetch.await_args_list)
 
 
 async def test_mean_baselines_empty_mapping(hass: HomeAssistant) -> None:
@@ -55,27 +92,39 @@ async def test_mean_baselines_empty_mapping(hass: HomeAssistant) -> None:
     fetch.assert_not_awaited()
 
 
+async def test_daily_total_typical(hass: HomeAssistant) -> None:
+    today = dt_util.start_of_local_day().timestamp()
+    day = 86_400.0
+    fake = {
+        "sensor.steps": [
+            {"start": today - 2 * day, "change": 6000},
+            {"start": today - 1 * day, "change": 8000},
+            {"start": today, "change": 500},
+        ]
+    }
+    with patch.object(stats, "_fetch", AsyncMock(return_value=fake)) as fetch:
+        assert await stats.async_daily_total_typical(hass, "sensor.steps", 7) == 7000
+    assert fetch.await_args.args[4] == "day"
+    assert fetch.await_args.args[5] == {"change"}
+
+
+async def test_daily_total_typical_without_data(hass: HomeAssistant) -> None:
+    with patch.object(stats, "_fetch", AsyncMock(return_value={})):
+        assert await stats.async_daily_total_typical(hass, "sensor.steps") is None
+
+
 async def test_previous_day_peak(hass: HomeAssistant) -> None:
     fake = {"sensor.ex": [{"state": 3}, {"state": 46}, {"state": 12}]}
     with patch.object(stats, "_fetch", AsyncMock(return_value=fake)) as fetch:
-        assert await stats.async_previous_day_peak(hass, "sensor.ex") == 46
+        assert await stats.async_previous_day_peak(hass, "sensor.ex", {"duration": "min"}) == 46
     assert fetch.await_args.args[4] == "hour"
     assert fetch.await_args.args[5] == {"state"}
+    assert fetch.await_args.args[6] == {"duration": "min"}
 
 
 async def test_previous_day_peak_no_data(hass: HomeAssistant) -> None:
     with patch.object(stats, "_fetch", AsyncMock(return_value={})):
         assert await stats.async_previous_day_peak(hass, "sensor.ex") is None
-
-
-@pytest.mark.parametrize("loaded", [True])
-async def test_fetch_swallows_recorder_errors(hass: HomeAssistant, loaded: bool) -> None:
-    from homeassistant.util import dt as dt_util
-
-    hass.config.components.add("recorder")
-    now = dt_util.utcnow()
-    with patch.object(stats, "get_instance", side_effect=RuntimeError("boom")):
-        assert await stats._fetch(hass, now, now, {"sensor.x"}, "day", {"mean"}) == {}
 
 
 async def test_history_days_counts_days_with_data(hass: HomeAssistant) -> None:

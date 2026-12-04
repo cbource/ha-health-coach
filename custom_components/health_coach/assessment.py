@@ -2,7 +2,8 @@
 
 Nothing in this module imports Home Assistant, so it can be unit tested on its
 own. A small local language model is bad at interpreting raw numbers, so every
-comparison and flag is computed here and the model only has to phrase them.
+comparison and flag is computed here and the model only has to phrase them. The
+same assessment also produces a rule-based report for people who run without AI.
 """
 
 from __future__ import annotations
@@ -27,10 +28,18 @@ TRAINING_LIGHT_MIN = 10
 TRAINING_SOLID_MIN = 30
 TRAINING_BIG_MIN = 60
 TREND_MIN_DAYS = 7
+STEPS_LOW = 4000
+STEPS_MODERATE = 7000
+STEPS_HIGH = 10000
+ACTIVITY_LOW_RATIO = 0.7
+ACTIVITY_HIGH_RATIO = 1.3
+FRESH_WEIGH_IN_HOURS = 24
 
-KIND_DAILY = "daily"
+KIND_SLEEP = "sleep"
+KIND_DAY = "day"
 KIND_WEEKLY = "weekly"
-KINDS = (KIND_DAILY, KIND_WEEKLY)
+KINDS = (KIND_SLEEP, KIND_DAY, KIND_WEEKLY)
+LEGACY_KIND_DAILY = "daily"  # version 0.1 name of the sleep report
 
 # Flags that count towards the "worth checking with a doctor" sentence.
 RECOVERY_FLAGS = frozenset(
@@ -44,9 +53,19 @@ RECOVERY_FLAGS = frozenset(
 )
 
 
+def normalise_kind(kind: str) -> str:
+    """Return the report kind, mapping the old name ``daily`` to ``sleep``."""
+    if kind == LEGACY_KIND_DAILY:
+        return KIND_SLEEP
+    if kind not in KINDS:
+        msg = f"Unknown review kind: {kind}"
+        raise ValueError(msg)
+    return kind
+
+
 @dataclass(frozen=True, slots=True)
 class Metrics:
-    """Latest readings. Anything missing is None."""
+    """Latest readings in canonical units. Anything missing is None."""
 
     sleep_min: float | None = None
     deep_min: float | None = None
@@ -60,6 +79,10 @@ class Metrics:
     exercise_today_min: float | None = None
     exercise_yesterday_min: float | None = None
     weight_age_hours: float | None = None
+    steps: float | None = None
+    distance_km: float | None = None
+    flights: float | None = None
+    active_energy_kcal: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,12 +94,16 @@ class Baselines:
     hrv: float | None = None
     weight_kg: float | None = None
     body_fat_pct: float | None = None
+    steps_typical: float | None = None
+    exercise_typical: float | None = None
+    distance_typical: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class Assessment:
     """The computed assessment that is handed to the language model."""
 
+    kind: str
     lines: tuple[str, ...]
     flags: tuple[str, ...]
     body_line: str
@@ -187,6 +214,32 @@ def training_label(minutes: float) -> str:
     return "a big training day"
 
 
+def steps_label(steps: float) -> tuple[str, str | None]:
+    """Label a day's step count against common 4,000 / 7,000 / 10,000 guidance."""
+    if steps < STEPS_LOW:
+        return "LOW (under 4,000)", "steps_low"
+    if steps < STEPS_MODERATE:
+        return "moderate", None
+    if steps < STEPS_HIGH:
+        return "good", None
+    return "HIGH (10,000 or more)", "steps_high"
+
+
+def vs_usual(value: float, usual: float | None, unit: str = "") -> str:
+    """Describe ``value`` against the usual daily total, or return ''."""
+    if not usual or usual <= 0:
+        return ""
+    ratio = value / usual
+    if ratio >= ACTIVITY_HIGH_RATIO:
+        word = "well above usual"
+    elif ratio <= ACTIVITY_LOW_RATIO:
+        word = "well below usual"
+    else:
+        word = "about usual"
+    suffix = f" {unit}" if unit else ""
+    return f"; {round(ratio * 100)}% of your usual {_num(usual)}{suffix} ({word})"
+
+
 def _sleep_lines(m: Metrics, b: Baselines, flags: list[str]) -> list[str]:
     lines: list[str] = []
     if m.sleep_min is None:
@@ -283,6 +336,7 @@ def _body_lines(m: Metrics, b: Baselines, height_cm: float | None, days_tracked:
 
 
 def _training_lines(m: Metrics, flags: list[str]) -> list[str]:
+    """Yesterday's training, for the sleep and weekly reports."""
     if m.exercise_yesterday_min is None and m.exercise_today_min is None:
         return []
     parts = []
@@ -303,6 +357,40 @@ def _training_lines(m: Metrics, flags: list[str]) -> list[str]:
             flags.append("hard_training")
             text += "; hard training in the last 24 h may explain the recovery flags"
     return [text]
+
+
+def _activity_lines(m: Metrics, b: Baselines, flags: list[str]) -> list[str]:
+    """Today's activity, for the day report."""
+    lines: list[str] = []
+    if m.steps is not None:
+        label, flag = steps_label(m.steps)
+        if flag:
+            flags.append(flag)
+        lines.append(
+            f"- Steps today: {_num(m.steps)} = {label}{vs_usual(m.steps, b.steps_typical)}"
+        )
+    if m.exercise_today_min is not None:
+        text = (
+            f"- Exercise today: {_num(m.exercise_today_min)} min = "
+            f"{training_label(m.exercise_today_min)}"
+            f"{vs_usual(m.exercise_today_min, b.exercise_typical, 'min')}"
+        )
+        if m.exercise_today_min >= HARD_TRAINING_MIN:
+            flags.append("big_activity_day")
+        lines.append(text)
+    if m.distance_km is not None:
+        lines.append(
+            f"- Distance today: {_num(m.distance_km, 1)} km"
+            f"{vs_usual(m.distance_km, b.distance_typical, 'km')}"
+        )
+    if m.flights is not None:
+        lines.append(f"- Floors climbed today: {_num(m.flights)}")
+    if m.active_energy_kcal is not None:
+        lines.append(
+            f"- Active energy today: {_num(m.active_energy_kcal)} kcal "
+            "(rough: some platforms count one workout twice)"
+        )
+    return lines
 
 
 def build_body_line(m: Metrics, b: Baselines, height_cm: float | None) -> str:
@@ -328,43 +416,102 @@ def build_assessment(
     baselines: Baselines,
     height_cm: float | None,
     days_tracked: int,
+    kind: str = KIND_SLEEP,
 ) -> Assessment:
-    """Compute every comparison and flag the language model will phrase."""
+    """Compute every comparison and flag for the report ``kind``."""
+    kind = normalise_kind(kind)
     flags: list[str] = []
     lines: list[str] = []
-    lines += _sleep_lines(metrics, baselines, flags)
-    lines += _recovery_lines(metrics, baselines, flags)
-    lines += _body_lines(metrics, baselines, height_cm, days_tracked)
-    lines += _training_lines(metrics, flags)
+    if kind == KIND_DAY:
+        lines += _activity_lines(metrics, baselines, flags)
+        lines += _recovery_lines(metrics, baselines, flags)
+        lines += _sleep_lines(metrics, baselines, flags)[:1]  # last night's length as context
+        fresh = (
+            metrics.weight_age_hours is not None and metrics.weight_age_hours < FRESH_WEIGH_IN_HOURS
+        )
+        if fresh:
+            lines += _body_lines(metrics, baselines, height_cm, days_tracked)
+    else:
+        lines += _sleep_lines(metrics, baselines, flags)
+        lines += _recovery_lines(metrics, baselines, flags)
+        lines += _body_lines(metrics, baselines, height_cm, days_tracked)
+        lines += _training_lines(metrics, flags)
     lines.append(f"- Data history: {days_tracked} day(s) of tracking.")
     return Assessment(
+        kind=kind,
         lines=tuple(lines),
         flags=tuple(flags),
-        body_line=build_body_line(metrics, baselines, height_cm),
+        body_line=build_body_line(metrics, baselines, height_cm) if kind != KIND_DAY else "",
     )
+
+
+# Short, fixed advice for the rule-based report (no AI involved).
+TIPS = {
+    "sleep_short": "Sleep was short: aim for an earlier night tonight.",
+    "sleep_long": "Sleep was long: keep a regular wake-up time.",
+    "deep_sleep_very_low": (
+        "Deep sleep was very low: keep a regular bedtime, a cool dark room, and "
+        "avoid screens and alcohol before bed."
+    ),
+    "deep_sleep_low": "Deep sleep was low: keep a regular bedtime and wind down early.",
+    "rem_low": (
+        "REM sleep was low: avoid late caffeine and alcohol, and keep a steady wake-up time."
+    ),
+    "resting_hr_elevated": (
+        "Resting heart rate is above your baseline: keep training light and hydrate."
+    ),
+    "hrv_low": "HRV is below your baseline: favour recovery over intensity.",
+    "spo2_low": "Blood oxygen is below 95%: if it stays low, check in with a doctor.",
+    "hard_training": "Hard training may explain the recovery flags: take it easy today.",
+    "steps_low": "Steps were low: a short walk this evening or tomorrow morning will help.",
+    "big_activity_day": "Big activity day: prioritise rest and a good night's sleep.",
+}
+
+
+def build_plain_report(assessment: Assessment) -> str:
+    """Return a readable report from the assessment alone, without any AI."""
+    body = [line[2:] if line.startswith("- ") else line for line in assessment.lines]
+    text = "\n".join(body)
+    seen: list[str] = []
+    for flag in assessment.flags:
+        tip = TIPS.get(flag)
+        if tip and tip not in seen:
+            seen.append(tip)
+    if seen:
+        text += "\n\nWhat to do:\n" + "\n".join(f"- {tip}" for tip in seen)
+    if assessment.needs_doctor_note:
+        text += "\n\nIf this persists, it is worth checking in with a doctor."
+    return text + "\n\nThis is not medical advice."
 
 
 def build_prompt(kind: str, assessment: Assessment, days_tracked: int) -> str:
     """Build the instruction handed to the AI Task entity."""
-    if kind not in KINDS:
-        msg = f"Unknown review kind: {kind}"
-        raise ValueError(msg)
-    daily = kind == KIND_DAILY
-    words = 130 if daily else 200
-    when = "today" if daily else "next week"
+    kind = normalise_kind(kind)
+    if kind == KIND_DAY:
+        intro = "an end-of-day review of today's activity"
+        structure = (
+            "one sentence on activity compared with your usual (steps and exercise), "
+            "one on recovery signals today (resting heart rate and HRV, if listed), "
+            "then two concrete suggestions for this evening and tomorrow "
+        )
+        words = 130
+    else:
+        intro = "a morning review" if kind == KIND_SLEEP else "a weekly review"
+        structure = (
+            "one sentence on sleep, one on recovery (resting heart rate and HRV, "
+            "mentioning the training line if there is one), one or two on weight and "
+            "body composition (an exact body summary line with the numbers is "
+            "appended automatically, so just say in words how the weight compares "
+            f"with the 7-day average; if the history is under {TREND_MIN_DAYS} days, "
+            "call today's values the starting baseline and make no trend claims), "
+            f"then two concrete suggestions for {'today' if kind == KIND_SLEEP else 'next week'} "
+        )
+        words = 130 if kind == KIND_SLEEP else 200
     header = (
-        f"You are a concise, supportive health coach writing a "
-        f"{'morning' if daily else 'weekly'} review. Use only the ASSESSMENT "
-        f"below. Plain text, no markdown, no headings, maximum {words} words: "
-        "one sentence on sleep, one on recovery (resting heart rate and HRV, "
-        "mentioning the training line if there is one), one or two on weight and "
-        "body composition (an exact body summary line with the numbers is "
-        "appended automatically, so just say in words how the weight compares "
-        f"with the 7-day average; if the history is under {TREND_MIN_DAYS} days, "
-        "call today's values the starting baseline and make no trend claims), "
-        f"then two concrete suggestions for {when} limited to training "
-        "intensity, sleep habits, hydration and stress. No nutrition, "
-        "supplement or medication advice. "
+        f"You are a concise, supportive health coach writing {intro}. Use only the "
+        f"ASSESSMENT below. Plain text, no markdown, no headings, maximum {words} "
+        f"words: {structure}limited to training intensity, sleep habits, hydration "
+        "and stress. No nutrition, supplement or medication advice. "
     )
     if assessment.needs_doctor_note:
         reason = (

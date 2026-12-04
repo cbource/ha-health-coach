@@ -1,10 +1,14 @@
 """The Health Coach integration.
 
-Turns Apple Health (or any other) sensors in Home Assistant into a daily and
-weekly health review written by an AI Task entity, ideally a local model.
+Turns the health sensors in Home Assistant (Apple Health, Health Connect, Google
+Health, Withings, ...) into a sleep report after you wake up, a day report in the
+evening and a weekly report. A local AI model can write them; without one they
+are rule based.
 """
 
 from __future__ import annotations
+
+import logging
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
@@ -18,16 +22,21 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from .assessment import KIND_DAILY, KINDS
+from .assessment import KIND_SLEEP, KINDS, LEGACY_KIND_DAILY
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
     ATTR_DRY_RUN,
     ATTR_KIND,
     ATTR_NOTIFY,
+    CONF_SLEEP_ENABLED,
     DOMAIN,
+    LEGACY_DAILY_ENABLED,
+    LEGACY_DAILY_TIME,
     SERVICE_GENERATE_REVIEW,
 )
 from .manager import HealthCoachManager
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = ["sensor"]
 
@@ -38,7 +47,8 @@ type HealthCoachConfigEntry = ConfigEntry[HealthCoachManager]
 SERVICE_SCHEMA = vol.Schema(
     {
         vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
-        vol.Optional(ATTR_KIND, default=KIND_DAILY): vol.In(KINDS),
+        # "daily" is the version 0.1 name of the sleep report.
+        vol.Optional(ATTR_KIND, default=KIND_SLEEP): vol.In((*KINDS, LEGACY_KIND_DAILY)),
         vol.Optional(ATTR_NOTIFY): cv.boolean,
         vol.Optional(ATTR_DRY_RUN, default=False): cv.boolean,
     }
@@ -85,9 +95,28 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate older config entries."""
+    if entry.version > 2:
+        return False
+    if entry.version == 1:
+        # Version 0.1 had one "daily" review at a fixed time. It becomes the sleep
+        # report (written after you wake up). The new day report starts disabled
+        # so an update never adds a notification you did not ask for.
+        options = dict(entry.options)
+        if LEGACY_DAILY_ENABLED in options:
+            options[CONF_SLEEP_ENABLED] = options.pop(LEGACY_DAILY_ENABLED)
+        options.pop(LEGACY_DAILY_TIME, None)
+        options.setdefault("day_enabled", False)
+        hass.config_entries.async_update_entry(entry, options=options, version=2)
+        _LOGGER.debug("Migrated Health Coach entry %s to version 2", entry.entry_id)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: HealthCoachConfigEntry) -> bool:
     """Set up Health Coach from a config entry."""
     manager = HealthCoachManager(hass, entry)
+    await manager.async_load()
     entry.runtime_data = manager
     entry.async_on_unload(manager.async_schedule())
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

@@ -134,25 +134,52 @@ def test_translations_exist_and_strings_json_does_not() -> None:
 def test_config_flow_fields_are_translated() -> None:
     from custom_components.health_coach.const import SENSOR_KEYS
 
-    data = EN["config"]["step"]["user"]["data"]
+    user = EN["config"]["step"]["user"]["data"]
     for key in (*SENSOR_KEYS, "ai_task_entity", "height_cm", "notify_action"):
-        assert key in data, key
-    options = EN["options"]["step"]["init"]["data"]
+        assert key in user, key
+    for error in ("no_sensors", "unknown_notify_action"):
+        assert error in EN["config"]["error"], error
+        assert error in EN["options"]["error"], error
+    assert "already_configured" in EN["config"]["abort"]
+
+
+def test_options_flow_menu_and_steps_are_translated() -> None:
+    from custom_components.health_coach.const import SENSOR_KEYS
+
+    steps = EN["options"]["step"]
+    assert set(steps["init"]["menu_options"]) == {"sensors", "reports", "delivery"}
+    for key in SENSOR_KEYS:
+        assert key in steps["sensors"]["data"], key
     for key in (
-        "ai_task_entity",
-        "height_cm",
-        "daily_enabled",
-        "daily_time",
+        "sleep_enabled",
+        "sleep_window_start",
+        "sleep_fallback_time",
+        "sleep_delay_minutes",
+        "day_enabled",
+        "day_time",
         "weekly_enabled",
         "weekly_day",
         "weekly_time",
+    ):
+        assert key in steps["reports"]["data"], key
+    for key in (
+        "ai_task_entity",
+        "height_cm",
         "send_notification",
         "notify_action",
         "notification_url",
     ):
-        assert key in options, key
-    assert "unknown_notify_action" in EN["config"]["error"]
-    assert "already_configured" in EN["config"]["abort"]
+        assert key in steps["delivery"]["data"], key
+
+
+def test_every_sensor_key_can_be_suggested_and_converted() -> None:
+    from custom_components.health_coach.const import SENSOR_KEYS
+    from custom_components.health_coach.suggest import PATTERNS
+    from custom_components.health_coach.units import normalise
+
+    assert set(PATTERNS) == set(SENSOR_KEYS)
+    for key in SENSOR_KEYS:
+        assert normalise(key, 1.0, None) == 1.0
 
 
 def test_services_are_documented_and_translated() -> None:
@@ -175,7 +202,22 @@ def test_exception_translation_keys_exist() -> None:
 
 
 def test_entity_names_are_translated() -> None:
-    assert EN["entity"]["sensor"]["review"]["name"]
+    for key in ("review", "review_sleep", "review_day", "review_weekly"):
+        assert EN["entity"]["sensor"][key]["name"], key
+    assert EN["entity"]["sensor"]["review"]["name"] == "Latest review"  # keeps entity ids stable
+
+
+def test_selector_options_cover_the_service_and_the_weekday_picker() -> None:
+    assert set(EN["selector"]["review_kind"]["options"]) == {"sleep", "day", "weekly"}
+    assert set(EN["selector"]["weekday"]["options"]) == {
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun",
+    }
 
 
 def test_brand_icon_is_a_256px_png() -> None:

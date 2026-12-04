@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 _LOGGER = logging.getLogger(__name__)
 
 Rows = Iterable[Mapping[str, Any]]
+Units = Mapping[str, str]
 
 
 def summarise_mean(rows: Rows) -> float | None:
@@ -33,6 +34,32 @@ def summarise_peak(rows: Rows) -> float | None:
     return max(values)
 
 
+def _start_timestamp(row: Mapping[str, Any]) -> float | None:
+    start = row.get("start")
+    if isinstance(start, datetime):
+        return start.timestamp()
+    return float(start) if start is not None else None
+
+
+def summarise_daily_totals(rows: Rows, before: float, days: int) -> float | None:
+    """Average the daily 'change' of the last ``days`` days that ended before ``before``.
+
+    ``before`` is a timestamp (the start of today), so a partial day is never
+    counted in the baseline.
+    """
+    totals = []
+    for row in rows:
+        start = _start_timestamp(row)
+        if start is None or start >= before or row.get("change") is None:
+            continue
+        totals.append((start, row["change"]))
+    totals.sort()
+    recent = [change for _, change in totals[-days:]]
+    if not recent:
+        return None
+    return sum(recent) / len(recent)
+
+
 async def _fetch(
     hass: HomeAssistant,
     start: datetime,
@@ -40,6 +67,7 @@ async def _fetch(
     entity_ids: set[str],
     period: str,
     types: set[str],
+    units: Units | None = None,
 ) -> dict[str, list[Mapping[str, Any]]]:
     """Fetch statistics through the recorder's own executor."""
     if "recorder" not in hass.config.components:
@@ -52,7 +80,7 @@ async def _fetch(
             end,
             entity_ids,
             period,
-            None,
+            dict(units) if units else None,
             types,
         )
     except Exception:
@@ -61,25 +89,57 @@ async def _fetch(
 
 
 async def async_mean_baselines(
-    hass: HomeAssistant, entity_ids: Mapping[str, str], days: int
+    hass: HomeAssistant,
+    entity_ids: Mapping[str, str],
+    days: int,
+    units: Mapping[str, Units | None] | None = None,
 ) -> dict[str, float | None]:
     """Return the mean of daily means over the last ``days`` days.
 
-    ``entity_ids`` maps a caller key to an entity id. Keys whose entity has no
-    statistics (new sensor, or a sensor without a mean) map to None.
+    ``entity_ids`` maps a caller key to an entity id. ``units`` optionally maps
+    the same keys to ``{unit_class: unit}`` so each average comes back in the
+    unit the live value is converted to (for example grams to kilograms).
+    Keys whose entity has no statistics map to None.
     """
     result: dict[str, float | None] = dict.fromkeys(entity_ids)
     if not entity_ids:
         return result
     end = dt_util.utcnow()
     start = end - timedelta(days=days)
-    stats = await _fetch(hass, start, end, set(entity_ids.values()), "day", {"mean"})
     for key, entity_id in entity_ids.items():
+        stats = await _fetch(
+            hass,
+            start,
+            end,
+            {entity_id},
+            "day",
+            {"mean"},
+            (units or {}).get(key),
+        )
         result[key] = summarise_mean(stats.get(entity_id, []))
     return result
 
 
-async def async_previous_day_peak(hass: HomeAssistant, entity_id: str) -> float | None:
+async def async_daily_total_typical(
+    hass: HomeAssistant,
+    entity_id: str,
+    days: int = 7,
+    units: Units | None = None,
+) -> float | None:
+    """Return the usual daily total of a running-total sensor (steps, exercise).
+
+    Averages the last ``days`` complete days; today's partial total is excluded.
+    """
+    end = dt_util.utcnow()
+    start = end - timedelta(days=days + 2)
+    today = dt_util.start_of_local_day().timestamp()
+    stats = await _fetch(hass, start, end, {entity_id}, "day", {"change"}, units)
+    return summarise_daily_totals(stats.get(entity_id, []), today, days)
+
+
+async def async_previous_day_peak(
+    hass: HomeAssistant, entity_id: str, units: Units | None = None
+) -> float | None:
     """Return the highest running total seen in the last 24 hours.
 
     Daily totals (steps, exercise minutes) reset at midnight. Reading the peak
@@ -87,7 +147,7 @@ async def async_previous_day_peak(hass: HomeAssistant, entity_id: str) -> float 
     """
     end = dt_util.utcnow()
     start = end - timedelta(hours=24)
-    stats = await _fetch(hass, start, end, {entity_id}, "hour", {"state"})
+    stats = await _fetch(hass, start, end, {entity_id}, "hour", {"state"}, units)
     return summarise_peak(stats.get(entity_id, []))
 
 

@@ -10,15 +10,19 @@ from custom_components.health_coach.assessment import (
     bmi,
     build_assessment,
     build_body_line,
+    build_plain_report,
     build_prompt,
     deep_sleep_label,
     format_hours_minutes,
     hrv_label,
+    normalise_kind,
     rem_label,
     resting_hr_label,
     sleep_length_label,
     spo2_label,
+    steps_label,
     training_label,
+    vs_usual,
     weight_trend_label,
 )
 
@@ -248,3 +252,132 @@ def test_prompt_names_the_reason_for_the_doctor_note() -> None:
 def test_prompt_forbids_unlisted_measurements() -> None:
     result = build_assessment(Metrics(spo2=99), Baselines(), None, 3)
     assert "Never mention a measurement that is not listed" in build_prompt("daily", result, 3)
+
+
+DAY = Metrics(
+    sleep_min=447,
+    resting_hr=70,
+    hrv=55,
+    steps=11200,
+    exercise_today_min=52,
+    distance_km=8.4,
+    flights=14,
+    active_energy_kcal=640,
+    weight_kg=78.7,
+    weight_age_hours=3,
+    body_fat_pct=22.9,
+)
+DAY_BASE = Baselines(
+    sleep_min=470,
+    resting_hr=71,
+    hrv=52,
+    weight_kg=79.2,
+    steps_typical=7000,
+    exercise_typical=30,
+    distance_typical=5.0,
+)
+
+
+def test_normalise_kind() -> None:
+    assert normalise_kind("sleep") == "sleep"
+    assert normalise_kind("day") == "day"
+    assert normalise_kind("weekly") == "weekly"
+    assert normalise_kind("daily") == "sleep"  # the version 0.1 name
+    with pytest.raises(ValueError, match="Unknown review kind"):
+        normalise_kind("monthly")
+
+
+@pytest.mark.parametrize(
+    ("steps", "flag"),
+    [(0, "steps_low"), (3999, "steps_low"), (4000, None), (9999, None), (10000, "steps_high")],
+)
+def test_steps_label(steps: float, flag: str | None) -> None:
+    assert steps_label(steps)[1] == flag
+
+
+def test_vs_usual() -> None:
+    assert "160% of your usual 7000 (well above usual)" in vs_usual(11200, 7000)
+    assert "well below usual" in vs_usual(3000, 7000)
+    assert "about usual" in vs_usual(7200, 7000)
+    assert vs_usual(100, None) == ""
+    assert vs_usual(100, 0) == ""
+    assert "usual 30 min" in vs_usual(52, 30, "min")
+
+
+def test_day_assessment_is_about_the_whole_day() -> None:
+    result = build_assessment(DAY, DAY_BASE, 182, 10, "day")
+    text = "\n".join(result.lines)
+    assert result.kind == "day"
+    assert "Steps today: 11200 = HIGH (10,000 or more); 160% of your usual 7000" in text
+    assert "Exercise today: 52 min = a solid training day; 173% of your usual 30 min" in text
+    assert "Distance today: 8.4 km; 168% of your usual 5 km" in text
+    assert "Floors climbed today: 14" in text
+    assert "Active energy today: 640 kcal (rough" in text
+    assert "Resting heart rate: 70 bpm vs 71.0 baseline = about normal" in text
+    assert "Sleep length: 7 h 27 min" in text
+    assert "Deep sleep" not in text  # only last night's length as context
+    assert "Weight: 78.7 kg" in text  # weighed within the last 24 h
+    assert "big_activity_day" in result.flags
+    assert "steps_high" in result.flags
+    assert result.body_line == ""  # the day report has no appended body line
+
+
+def test_day_assessment_skips_a_stale_weigh_in() -> None:
+    stale = Metrics(steps=5000, weight_kg=78.7, weight_age_hours=60)
+    text = "\n".join(build_assessment(stale, Baselines(), 182, 10, "day").lines)
+    assert "Weight" not in text
+
+
+def test_day_assessment_without_baselines_or_data() -> None:
+    result = build_assessment(Metrics(steps=2000), Baselines(), None, 1, "day")
+    assert "Steps today: 2000 = LOW (under 4,000)" in "\n".join(result.lines)
+    assert "usual" not in "\n".join(result.lines)
+    assert result.flags == ("steps_low",)
+    empty = build_assessment(Metrics(), Baselines(), None, 1, "day")
+    assert empty.lines == ("- Data history: 1 day(s) of tracking.",)
+
+
+def test_day_prompt() -> None:
+    result = build_assessment(DAY, DAY_BASE, 182, 10, "day")
+    prompt = build_prompt("day", result, 10)
+    assert "an end-of-day review of today's activity" in prompt
+    assert "this evening and tomorrow" in prompt
+    assert "maximum 130 words" in prompt
+    assert "- Steps today: 11200" in prompt
+    assert "Never mention a measurement that is not listed" in prompt
+
+
+def test_daily_is_an_alias_of_sleep() -> None:
+    result = build_assessment(RAW, BASE, 182, 2, "daily")
+    assert result.kind == "sleep"
+    assert "a morning review" in build_prompt("daily", result, 2)
+
+
+def test_plain_report_has_the_numbers_tips_and_disclaimer() -> None:
+    result = build_assessment(RAW, BASE, 182, 2, "sleep")
+    text = build_plain_report(result)
+    assert "Sleep length: 7 h 27 min" in text
+    assert "Deep sleep: 6 min = 1% of sleep = VERY LOW" in text
+    assert "What to do:" in text
+    assert "- Deep sleep was very low" in text
+    assert "- Resting heart rate is above your baseline" in text
+    assert "worth checking in with a doctor" in text  # two or more recovery flags
+    assert text.endswith("This is not medical advice.")
+    assert "- - " not in text
+
+
+def test_plain_report_without_flags_has_no_tips_or_doctor_note() -> None:
+    result = build_assessment(
+        Metrics(sleep_min=480, resting_hr=60), Baselines(resting_hr=60), None, 9
+    )
+    text = build_plain_report(result)
+    assert "What to do" not in text
+    assert "doctor" not in text
+    assert text.endswith("This is not medical advice.")
+
+
+def test_plain_report_for_the_day() -> None:
+    result = build_assessment(Metrics(steps=2500), Baselines(), None, 3, "day")
+    text = build_plain_report(result)
+    assert "Steps today: 2500 = LOW" in text
+    assert "a short walk this evening or tomorrow morning" in text

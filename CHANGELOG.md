@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- **Sleep report after you wake up.** It is written when new sleep data arrives inside a window (05:00 to 10:00 by default), after a short wait so other sensors can sync, at most once a day. If no new sleep data arrived by the latest time it is written anyway. This replaces the fixed-time "daily" review (an existing entry is migrated; `daily` still works as a name for the sleep report).
+- **Day report at the end of the day** (21:30 by default): steps, exercise, distance and floors against your usual days, recovery signals, last night's sleep, and advice for the evening and tomorrow.
+- **Choose your sensors** in the setup and, at any time, in the options (new menu: sensors, reports and schedule, AI/notifications/height). Added optional steps, distance, floors climbed and active energy sensors. Only the sensors you map are used. Setup pre-fills a sensor when exactly one clearly matches.
+- **AI is optional.** Without an AI Task entity, or if it fails, you get a rule-based report with fixed advice. The result says whether AI was used (`ai_used`, `ai_error`).
+- **Works with other health platforms.** Every value is converted from the sensor's own unit (grams, pounds, hours, metres, ...). Sensor patterns cover the Companion app (Apple Health and Android Health Connect) and Home Assistant's Google Health integration. Not tested on Android or Google Health hardware.
+- One sensor per report kind (`sleep_report`, `day_report`, `weekly_report`) besides `latest_review`, all restored after a restart.
+- Reports already written today are remembered across restarts.
+- Notification titles are now "Sleep report", "Day report" and "Weekly report".
+
 ## 0.1.1
 
 Fixes found by the first run on a real Home Assistant.
