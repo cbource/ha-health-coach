@@ -14,6 +14,9 @@ from homeassistant.util import dt as dt_util
 
 _LOGGER = logging.getLogger(__name__)
 
+# A "usual day" needs at least this many complete days, or it is not shown.
+MIN_TYPICAL_DAYS = 3
+
 Rows = Iterable[Mapping[str, Any]]
 Units = Mapping[str, str]
 
@@ -41,11 +44,14 @@ def _start_timestamp(row: Mapping[str, Any]) -> float | None:
     return float(start) if start is not None else None
 
 
-def summarise_daily_totals(rows: Rows, before: float, days: int) -> float | None:
+def summarise_daily_totals(
+    rows: Rows, before: float, days: int, min_days: int = MIN_TYPICAL_DAYS
+) -> float | None:
     """Average the daily 'change' of the last ``days`` days that ended before ``before``.
 
     ``before`` is a timestamp (the start of today), so a partial day is never
-    counted in the baseline.
+    counted in the baseline. With fewer than ``min_days`` usable days there is no
+    reliable "usual day", so None is returned.
     """
     totals = []
     for row in rows:
@@ -55,7 +61,7 @@ def summarise_daily_totals(rows: Rows, before: float, days: int) -> float | None
         totals.append((start, row["change"]))
     totals.sort()
     recent = [change for _, change in totals[-days:]]
-    if not recent:
+    if len(recent) < min_days:
         return None
     return sum(recent) / len(recent)
 

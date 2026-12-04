@@ -272,3 +272,19 @@ def test_readme_banner_points_at_a_file_that_exists() -> None:
     match = re.search(r"main/(docs/brand/social-preview\.png)", README)
     assert match
     assert (ROOT / match.group(1)).is_file()
+
+
+def test_readme_screenshots_exist_and_are_labelled_as_illustrations() -> None:
+    names = set(re.findall(r"main/docs/screenshots/([a-z-]+\.png)", README))
+    assert names == {
+        "sleep-report.png",
+        "day-report.png",
+        "report-without-ai.png",
+        "setup.png",
+        "options-menu.png",
+    }
+    for name in names:
+        data = (ROOT / "docs" / "screenshots" / name).read_bytes()
+        assert data[:8] == b"\x89PNG\r\n\x1a\n", name
+        assert (ROOT / "docs" / "screenshots" / name.replace(".png", ".svg")).is_file()
+    assert "illustrations drawn with example data" in README

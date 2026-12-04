@@ -46,9 +46,21 @@ def test_summarise_daily_totals_excludes_today_and_takes_the_last_days() -> None
 def test_summarise_daily_totals_accepts_datetimes_and_handles_nothing() -> None:
     before = datetime(2026, 12, 4, tzinfo=UTC).timestamp()
     rows = [{"start": datetime(2026, 12, 3, tzinfo=UTC), "change": 7000}]
-    assert stats.summarise_daily_totals(rows, before, 7) == 7000
+    assert stats.summarise_daily_totals(rows, before, 7, min_days=1) == 7000
     assert stats.summarise_daily_totals([], before, 7) is None
     assert stats.summarise_daily_totals([{"change": 5}], before, 7) is None
+
+
+def test_summarise_daily_totals_needs_enough_days_for_a_usual_day() -> None:
+    today = 1_000_000.0
+    day = 86_400.0
+    two = [
+        {"start": today - 2 * day, "change": 6000},
+        {"start": today - 1 * day, "change": 8000},
+    ]
+    assert stats.summarise_daily_totals(two, today, 7) is None
+    three = [{"start": today - 3 * day, "change": 7000}, *two]
+    assert stats.summarise_daily_totals(three, today, 7) == 7000
 
 
 async def test_fetch_without_recorder_returns_empty(hass: HomeAssistant) -> None:
@@ -97,6 +109,7 @@ async def test_daily_total_typical(hass: HomeAssistant) -> None:
     day = 86_400.0
     fake = {
         "sensor.steps": [
+            {"start": today - 3 * day, "change": 7000},
             {"start": today - 2 * day, "change": 6000},
             {"start": today - 1 * day, "change": 8000},
             {"start": today, "change": 500},

@@ -33,6 +33,7 @@ STEPS_MODERATE = 7000
 STEPS_HIGH = 10000
 ACTIVITY_LOW_RATIO = 0.7
 ACTIVITY_HIGH_RATIO = 1.3
+ACTIVITY_MAX_PERCENT_RATIO = 3.0  # above this a percentage is silly, say "well above"
 FRESH_WEIGH_IN_HOURS = 24
 
 KIND_SLEEP = "sleep"
@@ -230,13 +231,15 @@ def vs_usual(value: float, usual: float | None, unit: str = "") -> str:
     if not usual or usual <= 0:
         return ""
     ratio = value / usual
+    suffix = f" {unit}" if unit else ""
+    if ratio > ACTIVITY_MAX_PERCENT_RATIO:
+        return f"; well above your usual {_num(usual)}{suffix}"
     if ratio >= ACTIVITY_HIGH_RATIO:
         word = "well above usual"
     elif ratio <= ACTIVITY_LOW_RATIO:
         word = "well below usual"
     else:
         word = "about usual"
-    suffix = f" {unit}" if unit else ""
     return f"; {round(ratio * 100)}% of your usual {_num(usual)}{suffix} ({word})"
 
 
@@ -425,7 +428,12 @@ def build_assessment(
     if kind == KIND_DAY:
         lines += _activity_lines(metrics, baselines, flags)
         lines += _recovery_lines(metrics, baselines, flags)
-        lines += _sleep_lines(metrics, baselines, flags)[:1]  # last night's length as context
+        # Only last night's length is shown as context, so only its flags count: the
+        # hidden deep and REM lines must not trigger a "doctor" sentence about
+        # values the report never shows.
+        sleep_flags: list[str] = []
+        lines += _sleep_lines(metrics, baselines, sleep_flags)[:1]
+        flags += [flag for flag in sleep_flags if flag in ("sleep_short", "sleep_long")]
         fresh = (
             metrics.weight_age_hours is not None and metrics.weight_age_hours < FRESH_WEIGH_IN_HOURS
         )

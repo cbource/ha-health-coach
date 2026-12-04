@@ -381,3 +381,28 @@ def test_plain_report_for_the_day() -> None:
     text = build_plain_report(result)
     assert "Steps today: 2500 = LOW" in text
     assert "a short walk this evening or tomorrow morning" in text
+
+
+def test_vs_usual_does_not_print_silly_percentages() -> None:
+    text = vs_usual(46, 5.5, "min")
+    assert text == "; well above your usual 6 min"
+    assert "%" not in text
+    assert "%" in vs_usual(3.0, 1.0)  # exactly 3x still gets a percentage
+
+
+def test_day_report_ignores_flags_from_lines_it_does_not_show() -> None:
+    """Deep and REM are hidden in the day report, so they must not raise flags."""
+    metrics = Metrics(sleep_min=447, deep_min=6, rem_min=50, steps=8000)
+    result = build_assessment(metrics, Baselines(), None, 10, "day")
+    text = "\n".join(result.lines)
+    assert "Sleep length" in text
+    assert "Deep sleep" not in text
+    assert result.flags == ()
+    assert result.needs_doctor_note is False
+    assert "Do not mention doctors." in build_prompt("day", result, 10)
+
+
+def test_day_report_still_flags_short_sleep() -> None:
+    result = build_assessment(Metrics(sleep_min=300, steps=8000), Baselines(), None, 10, "day")
+    assert result.flags == ("sleep_short",)
+    assert "Sleep was short" in build_plain_report(result)

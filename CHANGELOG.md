@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+Fixes found by running the day report on real data.
+
+- The day report no longer counts flags from sleep lines it does not show (deep and REM). Before, it could tell the model "two or more recovery values are flagged, mention a doctor" about values the report never listed.
+- README screenshots: illustrations drawn with example data (no personal data), with the script that generates them.
+- A "usual day" (steps, exercise, distance) now needs at least 3 complete days of data, and a ratio above 300% is described as "well above your usual" instead of a silly percentage.
+
 ## 0.2.0
 
 - **Sleep report after you wake up.** It is written when new sleep data arrives inside a window (05:00 to 10:00 by default), after a short wait so other sensors can sync, at most once a day. If no new sleep data arrived by the latest time it is written anyway. This replaces the fixed-time "daily" review (an existing entry is migrated; `daily` still works as a name for the sleep report).
