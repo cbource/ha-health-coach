@@ -1,0 +1,127 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Health Coach",
+        "description": "Pick the sensors that hold your health data (for example the Apple Health sensors of the Home Assistant Companion app) and the AI Task entity that writes the review. Only the sleep sensor is required; leave the rest empty if you do not have them.",
+        "data": {
+          "sleep_duration": "Sleep duration (minutes)",
+          "deep_sleep": "Deep sleep (minutes)",
+          "rem_sleep": "REM sleep (minutes)",
+          "resting_heart_rate": "Resting heart rate",
+          "heart_rate_variability": "Heart rate variability (HRV)",
+          "blood_oxygen": "Blood oxygen (SpO2)",
+          "weight": "Weight (kg)",
+          "body_fat": "Body fat (%)",
+          "lean_body_mass": "Lean body mass (kg)",
+          "exercise_minutes": "Exercise minutes (daily total)",
+          "ai_task_entity": "AI Task entity",
+          "height_cm": "Height",
+          "notify_action": "Notify action (optional)"
+        },
+        "data_description": {
+          "ai_task_entity": "A local model (for example Ollama) keeps your health data at home.",
+          "notify_action": "For example notify.mobile_app_your_phone. Leave empty to only update the sensor."
+        }
+      }
+    },
+    "error": {
+      "unknown_notify_action": "That notify action does not exist. Use the form notify.mobile_app_your_phone."
+    },
+    "abort": {
+      "already_configured": "This sleep sensor is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Health Coach options",
+        "data": {
+          "ai_task_entity": "AI Task entity",
+          "height_cm": "Height",
+          "daily_enabled": "Daily review",
+          "daily_time": "Daily review time",
+          "weekly_enabled": "Weekly review",
+          "weekly_day": "Weekly review day",
+          "weekly_time": "Weekly review time",
+          "send_notification": "Send a notification with each review",
+          "notify_action": "Notify action",
+          "notification_url": "Notification link (optional)"
+        },
+        "data_description": {
+          "notification_url": "Companion app dashboard path opened when you tap the notification, for example /dashboard-health/today."
+        }
+      }
+    },
+    "error": {
+      "unknown_notify_action": "That notify action does not exist. Use the form notify.mobile_app_your_phone."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "review": {
+        "name": "Latest review"
+      }
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "review_kind": {
+      "options": {
+        "daily": "Daily",
+        "weekly": "Weekly"
+      }
+    }
+  },
+  "services": {
+    "generate_review": {
+      "name": "Generate review",
+      "description": "Writes a health review now with the configured AI Task entity, stores it in the review sensor and optionally sends it as a notification.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Health Coach entry",
+          "description": "Needed only when more than one Health Coach is set up."
+        },
+        "kind": {
+          "name": "Kind",
+          "description": "A short daily review or a longer weekly one."
+        },
+        "notify": {
+          "name": "Send notification",
+          "description": "Override the notification setting for this run."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Return the computed assessment and the prompt without calling the AI Task entity, storing anything or sending a notification."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "ai_task_failed": {
+      "message": "The AI Task entity could not write the review: {error}"
+    },
+    "ai_task_empty": {
+      "message": "The AI Task entity returned an empty review."
+    },
+    "no_entry": {
+      "message": "Health Coach is not set up."
+    },
+    "unknown_entry": {
+      "message": "There is no loaded Health Coach entry with id {entry_id}."
+    },
+    "entry_required": {
+      "message": "More than one Health Coach is set up. Pass config_entry_id."
+    }
+  }
+}
