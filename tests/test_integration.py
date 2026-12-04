@@ -6,7 +6,7 @@ import logging
 from collections.abc import Callable, Generator
 from datetime import datetime, timedelta
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -469,3 +469,19 @@ async def test_collect_handles_non_numeric_and_missing_sensors(
     assert "Resting heart rate" not in text
     assert "HRV" not in text
     assert "Sleep length" in text
+
+
+async def test_history_comes_from_the_recorder_not_the_install_date(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    """Existing data must not be treated as day one just because the entry is new."""
+    fresh = await _generate(hass, dry_run=True)
+    assert "only 1 day(s)" in "\n".join(fresh["assessment"])
+    with patch(
+        "custom_components.health_coach.manager.async_history_days",
+        AsyncMock(return_value=12),
+    ):
+        seasoned = await _generate(hass, dry_run=True)
+    text = "\n".join(seasoned["assessment"])
+    assert "Body history" not in text
+    assert "12 day(s) of tracking" in text

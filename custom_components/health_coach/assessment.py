@@ -367,13 +367,21 @@ def build_prompt(kind: str, assessment: Assessment, days_tracked: int) -> str:
         "supplement or medication advice. "
     )
     if assessment.needs_doctor_note:
+        reason = (
+            "oxygen is below 95%"
+            if "spo2_low" in assessment.flags
+            else "two or more recovery values are flagged"
+        )
         header += (
-            "The assessment shows BELOW 95% oxygen or two or more flagged values, "
-            "so add that it is worth checking in with a doctor if it persists. "
+            f"Because {reason}, add one sentence that it is worth checking in "
+            "with a doctor if it persists. "
         )
     else:
         header += "Do not mention doctors. "
-    header += "This is not medical advice."
+    header += (
+        "Never mention a measurement that is not listed in the assessment (for "
+        "example blood pressure). This is not medical advice."
+    )
     body = "\n".join(assessment.lines)
     return (
         f"{header}\n\nASSESSMENT (already computed; base every statement on "

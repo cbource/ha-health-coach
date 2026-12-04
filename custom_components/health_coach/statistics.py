@@ -89,3 +89,15 @@ async def async_previous_day_peak(hass: HomeAssistant, entity_id: str) -> float 
     start = end - timedelta(hours=24)
     stats = await _fetch(hass, start, end, {entity_id}, "hour", {"state"})
     return summarise_peak(stats.get(entity_id, []))
+
+
+async def async_history_days(hass: HomeAssistant, entity_id: str, days: int = 60) -> int:
+    """Return how many of the last ``days`` days have statistics for ``entity_id``.
+
+    This is how long the data has really been collected, which can be much
+    longer than the time since this integration was installed.
+    """
+    end = dt_util.utcnow()
+    start = end - timedelta(days=days)
+    stats = await _fetch(hass, start, end, {entity_id}, "day", {"mean"})
+    return sum(1 for row in stats.get(entity_id, []) if row.get("mean") is not None)

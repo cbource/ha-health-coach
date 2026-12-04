@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+Fixes found by the first run on a real Home Assistant.
+
+- The history length now comes from the recorder (days of real data), not from when the integration was installed, so existing data is not treated as "day 1".
+- The doctor sentence says precisely why it is added (low oxygen, or two or more flagged recovery values).
+- The prompt tells the model never to mention a measurement that is not in the assessment (a small model once invented "blood pressure").
+
 ## 0.1.0
 
 First release.

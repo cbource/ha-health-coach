@@ -110,6 +110,10 @@ def baselines() -> Generator[None]:
             "custom_components.health_coach.manager.async_previous_day_peak",
             AsyncMock(return_value=46.0),
         ),
+        patch(
+            "custom_components.health_coach.manager.async_history_days",
+            AsyncMock(return_value=0),
+        ),
     ):
         yield
 

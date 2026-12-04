@@ -76,3 +76,15 @@ async def test_fetch_swallows_recorder_errors(hass: HomeAssistant, loaded: bool)
     now = dt_util.utcnow()
     with patch.object(stats, "get_instance", side_effect=RuntimeError("boom")):
         assert await stats._fetch(hass, now, now, {"sensor.x"}, "day", {"mean"}) == {}
+
+
+async def test_history_days_counts_days_with_data(hass: HomeAssistant) -> None:
+    fake = {"sensor.s": [{"mean": 400.0}, {"mean": None}, {"mean": 450.0}, {"mean": 0.0}]}
+    with patch.object(stats, "_fetch", AsyncMock(return_value=fake)) as fetch:
+        assert await stats.async_history_days(hass, "sensor.s") == 3
+    assert fetch.await_args.args[4] == "day"
+
+
+async def test_history_days_without_statistics(hass: HomeAssistant) -> None:
+    with patch.object(stats, "_fetch", AsyncMock(return_value={})):
+        assert await stats.async_history_days(hass, "sensor.s") == 0

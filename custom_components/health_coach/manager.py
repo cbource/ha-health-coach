@@ -55,7 +55,11 @@ from .const import (
     SIGNAL_REVIEW_UPDATED,
     WEEKDAYS,
 )
-from .statistics import async_mean_baselines, async_previous_day_peak
+from .statistics import (
+    async_history_days,
+    async_mean_baselines,
+    async_previous_day_peak,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -184,12 +188,19 @@ class HealthCoachManager:
         )
         return metrics, baselines
 
+    async def async_history_length(self) -> int:
+        """Return the days of data: the longer of the entry age and the recorder history."""
+        sleep_entity = self._entity(CONF_SLEEP)
+        recorded = await async_history_days(self.hass, sleep_entity) if sleep_entity else 0
+        return max(self.days_tracked, recorded)
+
     async def async_build(self, kind: str) -> tuple[Assessment, str]:
         """Return the assessment and the prompt for ``kind``."""
         metrics, baselines = await self.async_collect()
         height = self.config.get(CONF_HEIGHT, DEFAULT_HEIGHT_CM)
-        assessment = build_assessment(metrics, baselines, height, self.days_tracked)
-        return assessment, build_prompt(kind, assessment, self.days_tracked)
+        days = await self.async_history_length()
+        assessment = build_assessment(metrics, baselines, height, days)
+        return assessment, build_prompt(kind, assessment, days)
 
     async def _async_ask(self, prompt: str) -> str:
         """Run the prompt on the configured AI Task entity."""

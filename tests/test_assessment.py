@@ -234,3 +234,17 @@ def test_prompt_rejects_unknown_kind() -> None:
     result = build_assessment(Metrics(), Baselines(), None, 1)
     with pytest.raises(ValueError, match="Unknown review kind"):
         build_prompt("monthly", result, 1)
+
+
+def test_prompt_names_the_reason_for_the_doctor_note() -> None:
+    flags = build_assessment(RAW, BASE, 182, 2)
+    assert "two or more recovery values are flagged" in build_prompt("daily", flags, 2)
+    oxygen = build_assessment(Metrics(spo2=92), Baselines(), None, 3)
+    prompt = build_prompt("daily", oxygen, 3)
+    assert "Because oxygen is below 95%" in prompt
+    assert "recovery values are flagged" not in prompt
+
+
+def test_prompt_forbids_unlisted_measurements() -> None:
+    result = build_assessment(Metrics(spo2=99), Baselines(), None, 3)
+    assert "Never mention a measurement that is not listed" in build_prompt("daily", result, 3)
