@@ -213,3 +213,20 @@ def test_validation_workflow_runs_hassfest_and_hacs_action() -> None:
 @pytest.mark.parametrize("name", ["icon.png", "icon@2x.png"])
 def test_brand_files_are_small(name: str) -> None:
     assert (INTEGRATION / "brand" / name).stat().st_size < 200_000
+
+
+def test_brand_sources_and_social_preview() -> None:
+    """The SVG sources are kept so the PNGs can be regenerated and edited."""
+    for name in ("icon.svg", "social-preview.svg"):
+        text = (ROOT / "docs" / "brand" / name).read_text()
+        assert text.lstrip().startswith("<svg")
+    preview = (ROOT / "docs" / "brand" / "social-preview.png").read_bytes()
+    assert preview[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", preview[16:24]) == (1280, 640)
+    assert len(preview) < 1_000_000  # GitHub's social preview limit is 1 MB
+
+
+def test_readme_banner_points_at_a_file_that_exists() -> None:
+    match = re.search(r"main/(docs/brand/social-preview\.png)", README)
+    assert match
+    assert (ROOT / match.group(1)).is_file()

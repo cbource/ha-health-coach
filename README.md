@@ -1,6 +1,6 @@
 # Health Coach for Home Assistant
 
-<img src="https://raw.githubusercontent.com/cbource/ha-health-coach/main/custom_components/health_coach/brand/icon.png" alt="Health Coach icon" width="96" align="right">
+![Health Coach](https://raw.githubusercontent.com/cbource/ha-health-coach/main/docs/brand/social-preview.png)
 
 [![Validate](https://github.com/cbource/ha-health-coach/actions/workflows/validate.yml/badge.svg)](https://github.com/cbource/ha-health-coach/actions/workflows/validate.yml)
 [![Tests](https://github.com/cbource/ha-health-coach/actions/workflows/tests.yml/badge.svg)](https://github.com/cbource/ha-health-coach/actions/workflows/tests.yml)
