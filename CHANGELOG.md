@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- **Blood pressure** (optional systolic and diastolic sensors), labelled with home thresholds: normal under 120/70, elevated up to 135/85, high from 135/85 (2024 ESC guideline), low under 90/60 (NHS), very high from 180/120 with a fixed urgent warning that the AI model never words or omits.
+- **Short phone notification.** The phone app now gets a few lines (key numbers and what to check) and tapping it opens the full report. Email and other notifiers still get the full report. Change it under *AI, notifications and height*.
+- **Fixed:** tapping a notification on Android did nothing, because only the iOS link key was sent.
+- **Notify entities** (for example an SMTP email entity) now work, besides notify actions.
+
 ## 0.2.1
 
 Fixes found by running the day report on real data.

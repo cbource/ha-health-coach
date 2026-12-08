@@ -23,6 +23,8 @@ CONF_STEPS: Final = "steps"
 CONF_DISTANCE: Final = "distance"
 CONF_FLIGHTS: Final = "flights_climbed"
 CONF_ACTIVE_ENERGY: Final = "active_energy"
+CONF_SYSTOLIC: Final = "systolic_blood_pressure"
+CONF_DIASTOLIC: Final = "diastolic_blood_pressure"
 
 SENSOR_KEYS: Final = (
     CONF_SLEEP,
@@ -39,6 +41,8 @@ SENSOR_KEYS: Final = (
     CONF_DISTANCE,
     CONF_FLIGHTS,
     CONF_ACTIVE_ENERGY,
+    CONF_SYSTOLIC,
+    CONF_DIASTOLIC,
 )
 
 # Options key that holds the full sensor mapping once it was edited.
@@ -50,6 +54,11 @@ CONF_HEIGHT: Final = "height_cm"
 CONF_NOTIFY_ACTION: Final = "notify_action"
 CONF_NOTIFICATION_URL: Final = "notification_url"
 CONF_SEND_NOTIFICATION: Final = "send_notification"
+CONF_NOTIFICATION_STYLE: Final = "notification_style"
+STYLE_AUTO: Final = "auto"  # short for the phone app, full for everything else
+STYLE_SUMMARY: Final = "summary"
+STYLE_FULL: Final = "full"
+NOTIFICATION_STYLES: Final = (STYLE_AUTO, STYLE_SUMMARY, STYLE_FULL)
 
 # Report schedules.
 CONF_SLEEP_ENABLED: Final = "sleep_enabled"

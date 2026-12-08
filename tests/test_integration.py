@@ -156,7 +156,11 @@ async def test_sleep_report_end_to_end(
 
     assert len(events) == 1
     assert events[0].data["kind"] == "sleep"
-    assert notify_calls[0].data == {"title": "Sleep report", "message": result["text"]}
+    sent = notify_calls[0].data
+    assert sent["title"] == "Sleep report"
+    assert sent["message"] == result["summary"]  # the phone gets the short form
+    assert sent["message"].startswith("Sleep 7 h 27 · RHR 86 · HRV 29 · 78.7 kg\nCheck: ")
+    assert len(sent["message"]) < 180
 
 
 async def test_day_report_covers_the_whole_day(
@@ -228,6 +232,7 @@ async def test_notification_link_and_tag(
     await _generate(hass, kind="day")
     assert notify_calls[0].data["data"] == {
         "url": "/dashboard-health/today",
+        "clickAction": "/dashboard-health/today",
         "tag": "health_coach_day",
     }
 
@@ -295,7 +300,7 @@ async def test_reports_work_without_an_ai_entity(
     assert "- Deep sleep was very low" in result["text"]
     assert result["text"].endswith("This is not medical advice.")
     assert BODY_LINE not in result["text"]  # the lines already contain the body numbers
-    assert notify_calls[0].data["message"] == result["text"]
+    assert notify_calls[0].data["message"] == result["summary"]
     assert hass.states.get(SLEEP_REPORT).attributes["ai_used"] is False
 
 
@@ -318,7 +323,7 @@ async def test_ai_failure_falls_back_to_the_rule_based_report(
     assert "Steps today: 8200" in result["text"]
     assert "using the rule-based report" in caplog.text
     assert hass.states.get(DAY_REPORT).attributes["ai_error"] == result["ai_error"]
-    assert notify_calls[0].data["message"] == result["text"]
+    assert notify_calls[0].data["message"] == result["summary"]
 
 
 async def test_empty_ai_response_falls_back_too(
@@ -664,7 +669,7 @@ async def test_scheduled_report_survives_ai_failure_and_is_marked_done(
     )
     await _slot(tracked, 21, 30)["action"](_at(21, 30))
     assert len(notify_calls) == 1
-    assert "Steps today" in notify_calls[0].data["message"]
+    assert "8200 steps" in notify_calls[0].data["message"]
     await _slot(tracked, 21, 30)["action"](_at(21, 30))
     assert len(notify_calls) == 1
 
@@ -737,3 +742,103 @@ async def test_options_move_and_disable_the_schedules(
     await _options(sleep_enabled=False, day_enabled=False, weekly_enabled=False)
     assert tracked == []
     assert loaded.state is ConfigEntryState.LOADED
+
+
+# -- notification length and notify entities -------------------------------------------
+
+
+async def test_tapping_opens_the_report_when_no_link_is_set(
+    hass: HomeAssistant, loaded: MockConfigEntry, notify_calls: list[ServiceCall]
+) -> None:
+    await _generate(hass, kind="sleep")
+    data = notify_calls[0].data["data"]
+    assert data["url"] == f"/?more-info-entity-id={SLEEP_REPORT}"
+    assert data["clickAction"] == data["url"]  # Android
+
+
+async def test_the_full_report_can_be_chosen_for_the_phone(
+    hass: HomeAssistant, loaded: MockConfigEntry, notify_calls: list[ServiceCall]
+) -> None:
+    hass.config_entries.async_update_entry(loaded, options={"notification_style": "full"})
+    result = await _generate(hass)
+    assert notify_calls[0].data["message"] == result["text"]
+
+
+async def test_other_notifiers_get_the_full_report_unless_summary_is_chosen(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    mail = async_mock_service(hass, "notify", "email_me")
+    hass.config_entries.async_update_entry(loaded, options={"notify_action": "notify.email_me"})
+    result = await _generate(hass)
+    assert mail[0].data == {"title": "Sleep report", "message": result["text"]}
+    hass.config_entries.async_update_entry(
+        loaded, options={"notify_action": "notify.email_me", "notification_style": "summary"}
+    )
+    await _generate(hass)
+    assert mail[1].data["message"] == result["summary"]
+
+
+async def test_a_notify_entity_is_sent_to_with_send_message(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    hass.states.async_set("notify.my_email", "unknown")
+    sent = async_mock_service(hass, "notify", "send_message")
+    hass.config_entries.async_update_entry(loaded, options={"notify_action": "notify.my_email"})
+    result = await _generate(hass)
+    assert sent[0].data == {
+        "entity_id": "notify.my_email",
+        "title": "Sleep report",
+        "message": result["text"],
+    }
+
+
+# -- blood pressure --------------------------------------------------------------------
+
+
+def _map_pressure(
+    hass: HomeAssistant, entry: MockConfigEntry, systolic: str, diastolic: str
+) -> None:
+    hass.states.async_set("sensor.test_sys", systolic, {"unit_of_measurement": "mmHg"})
+    hass.states.async_set("sensor.test_dia", diastolic, {"unit_of_measurement": "mmHg"})
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            "systolic_blood_pressure": "sensor.test_sys",
+            "diastolic_blood_pressure": "sensor.test_dia",
+        },
+    )
+
+
+@pytest.mark.parametrize("kind", ["sleep", "day", "weekly"])
+async def test_blood_pressure_is_in_every_report(
+    hass: HomeAssistant, loaded: MockConfigEntry, kind: str
+) -> None:
+    _map_pressure(hass, loaded, "142", "88")
+    result = await _generate(hass, kind=kind, dry_run=True)
+    assert any("142/88 mmHg = HIGH" in line for line in result["assessment"])
+    assert "bp_high" in result["flags"]
+    assert "Because blood pressure is high" in result["prompt"] or "oxygen" in result["prompt"]
+
+
+async def test_very_high_pressure_warning_does_not_depend_on_the_model(
+    hass: HomeAssistant, loaded: MockConfigEntry, notify_calls: list[ServiceCall]
+) -> None:
+    _map_pressure(hass, loaded, "185", "95")
+    result = await _generate(hass)
+    assert result["text"].startswith("IMPORTANT: this blood pressure reading is very high")
+    assert "You slept well." in result["text"]
+    assert "blood pressure VERY HIGH" in notify_calls[0].data["message"]
+
+
+async def test_one_number_alone_or_a_week_old_reading_is_left_out(
+    hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any
+) -> None:
+    _map_pressure(hass, loaded, "130", "80")
+    hass.states.async_set("sensor.test_dia", "unavailable")
+    text = "\n".join((await _generate(hass, dry_run=True))["assessment"])
+    assert "Blood pressure" not in text
+    _map_pressure(hass, loaded, "130", "80")
+    assert "Blood pressure" in "\n".join((await _generate(hass, dry_run=True))["assessment"])
+    freezer.tick(timedelta(days=8))
+    assert "Blood pressure" not in "\n".join((await _generate(hass, dry_run=True))["assessment"])

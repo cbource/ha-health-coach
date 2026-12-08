@@ -21,6 +21,8 @@ COMPANION_IOS = [
     "sensor.phone_distance",
     "sensor.phone_flights_climbed",
     "sensor.phone_active_energy",
+    "sensor.phone_blood_pressure_systolic",
+    "sensor.phone_blood_pressure_diastolic",
     "light.kitchen",
 ]
 
@@ -38,6 +40,8 @@ HEALTH_CONNECT = [
     "sensor.pixel_health_connect_daily_distance",
     "sensor.pixel_health_connect_daily_floors",
     "sensor.pixel_health_connect_active_calories_burned",
+    "sensor.pixel_health_connect_systolic_blood_pressure",
+    "sensor.pixel_health_connect_diastolic_blood_pressure",
 ]
 
 GOOGLE_HEALTH = [
@@ -65,7 +69,7 @@ def test_companion_app_on_ios() -> None:
     assert found["distance"] == "sensor.phone_walking_running_distance"
     assert found["exercise_minutes"] == "sensor.phone_exercise_time"
     assert found["active_energy"] == "sensor.phone_active_energy"
-    assert len(found) == 14
+    assert len(found) == 16
 
 
 def test_companion_app_on_android_health_connect() -> None:

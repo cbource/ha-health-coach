@@ -65,6 +65,24 @@ Either way the numbers and flags are computed by Health Coach, never by the mode
 - flags such as `VERY LOW`, `ELEVATED`, `LOW`, and a rule that only mentions seeing a doctor when oxygen is low or two or more recovery flags are raised
 - no trend claims about weight or body fat in the first 7 days
 
+## Blood pressure
+
+Map both the systolic and the diastolic sensor. The latest reading is labelled with thresholds for **home** measurements:
+
+| Label | Reading (mmHg) | Source |
+| --- | --- | --- |
+| low | under 90/60 | [NHS](https://www.nhs.uk/conditions/low-blood-pressure-hypotension/) |
+| normal | under 120/70 | [2024 ESC guideline](https://academic.oup.com/eurheartj/article/45/38/3912/7741010) |
+| elevated | 120/70 up to 135/85 | 2024 ESC guideline |
+| high | 135/85 or higher | 2024 ESC guideline, [NHS](https://www.nhs.uk/conditions/high-blood-pressure/) |
+| very high | 180/120 or higher | level NHS services treat as urgent; adds a fixed warning |
+
+One reading is not a diagnosis. A reading that has not changed for 7 days is left out. The thresholds are for adults and do not account for pregnancy or a target your doctor has set for you.
+
+## Notifications
+
+By default the Home Assistant phone app gets a **short summary** that fits on the lock screen, and tapping it opens the full report (or your own dashboard link). Email and other notifiers get the **full report**. Both notify actions and notify entities work.
+
 ## Requirements
 
 - Home Assistant **2026.10** or newer.
@@ -100,6 +118,7 @@ Add the integration with **Settings > Devices & services > Add integration > Hea
 | Resting heart rate, HRV, blood oxygen | Recovery, in every report |
 | Weight, body fat, lean body mass | Body composition, in the sleep and weekly reports |
 | Exercise minutes, steps, distance, floors climbed (daily totals that reset at midnight) | Day report, training in the sleep report |
+| Blood pressure, systolic and diastolic | Latest home reading and 7-day average, in every report |
 | Active energy (daily total) | Day report, shown as a rough number because some platforms count one workout twice |
 
 You also choose an optional AI Task entity, your height (for BMI) and an optional notify action such as `notify.mobile_app_your_phone`.

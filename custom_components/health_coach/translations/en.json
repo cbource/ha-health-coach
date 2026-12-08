@@ -21,7 +21,9 @@
           "active_energy": "Active energy (daily total)",
           "ai_task_entity": "AI Task entity (optional)",
           "height_cm": "Height",
-          "notify_action": "Notify action (optional)"
+          "notify_action": "Notify action (optional)",
+          "systolic_blood_pressure": "Blood pressure, systolic",
+          "diastolic_blood_pressure": "Blood pressure, diastolic"
         },
         "data_description": {
           "sleep_duration": "Last night's sleep. Any unit (minutes or hours) works. It also tells Health Coach when you woke up.",
@@ -30,13 +32,14 @@
           "exercise_minutes": "Active or exercise minutes so far today. Not every platform has one; leave empty if not.",
           "active_energy": "Some platforms count one workout twice, so this is shown as a rough number.",
           "ai_task_entity": "A local model (for example Ollama) keeps your health data at home. Leave empty for rule-based reports.",
-          "notify_action": "For example notify.mobile_app_your_phone. Leave empty to only update the sensors."
+          "notify_action": "A notify action (notify.mobile_app_your_phone) or a notify entity (notify.your_email). Leave empty to only update the sensors.",
+          "systolic_blood_pressure": "Optional. Choose both numbers. A reading unchanged for 7 days is left out."
         }
       }
     },
     "error": {
       "no_sensors": "Choose at least one sensor.",
-      "unknown_notify_action": "That notify action does not exist. Use the form notify.mobile_app_your_phone."
+      "unknown_notify_action": "That notify action or entity does not exist. For example notify.mobile_app_your_phone."
     },
     "abort": {
       "already_configured": "This sensor is already set up."
@@ -69,14 +72,17 @@
           "steps": "Steps (daily total)",
           "distance": "Distance (daily total)",
           "flights_climbed": "Floors climbed (daily total)",
-          "active_energy": "Active energy (daily total)"
+          "active_energy": "Active energy (daily total)",
+          "systolic_blood_pressure": "Blood pressure, systolic",
+          "diastolic_blood_pressure": "Blood pressure, diastolic"
         },
         "data_description": {
           "sleep_duration": "Last night's sleep. Any unit (minutes or hours) works. It also tells Health Coach when you woke up.",
           "weight": "Any mass unit works (kg, g, lb, st).",
           "distance": "Any distance unit works (km, m, mi).",
           "exercise_minutes": "Active or exercise minutes so far today. Not every platform has one; leave empty if not.",
-          "active_energy": "Some platforms count one workout twice, so this is shown as a rough number."
+          "active_energy": "Some platforms count one workout twice, so this is shown as a rough number.",
+          "systolic_blood_pressure": "Optional. Choose both numbers. A reading unchanged for 7 days is left out."
         }
       },
       "reports": {
@@ -105,17 +111,20 @@
           "height_cm": "Height",
           "send_notification": "Send a notification with each report",
           "notify_action": "Notify action",
-          "notification_url": "Notification link (optional)"
+          "notification_url": "Notification link (optional)",
+          "notification_style": "Notification length"
         },
         "data_description": {
           "ai_task_entity": "Leave empty for rule-based reports. If the AI fails, the rule-based report is used instead.",
-          "notification_url": "Companion app dashboard path opened when you tap the notification, for example /dashboard-health/today."
+          "notification_url": "Opened when you tap the notification, for example /dashboard-health/today. Empty opens the report itself.",
+          "notification_style": "Automatic sends a short summary to the phone app and the full report to everything else, such as email.",
+          "notify_action": "A notify action (notify.mobile_app_your_phone) or a notify entity (notify.your_email)."
         }
       }
     },
     "error": {
       "no_sensors": "Choose at least one sensor.",
-      "unknown_notify_action": "That notify action does not exist. Use the form notify.mobile_app_your_phone."
+      "unknown_notify_action": "That notify action or entity does not exist. For example notify.mobile_app_your_phone."
     }
   },
   "entity": {
@@ -151,6 +160,13 @@
         "sleep": "Sleep report",
         "day": "Day report",
         "weekly": "Weekly report"
+      }
+    },
+    "notification_style": {
+      "options": {
+        "auto": "Automatic",
+        "summary": "Short summary",
+        "full": "Full report"
       }
     }
   },

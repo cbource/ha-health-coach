@@ -406,3 +406,50 @@ def test_day_report_still_flags_short_sleep() -> None:
     result = build_assessment(Metrics(sleep_min=300, steps=8000), Baselines(), None, 10, "day")
     assert result.flags == ("sleep_short",)
     assert "Sleep was short" in build_plain_report(result)
+
+
+@pytest.mark.parametrize(
+    ("systolic", "diastolic", "flag"),
+    [
+        (85, 70, "bp_low"),
+        (110, 55, "bp_low"),
+        (119, 69, None),
+        (120, 65, "bp_elevated"),
+        (110, 70, "bp_elevated"),
+        (134, 84, "bp_elevated"),
+        (135, 80, "bp_high"),
+        (125, 85, "bp_high"),
+        (179, 119, "bp_high"),
+        (180, 80, "bp_very_high"),
+        (130, 120, "bp_very_high"),
+    ],
+)
+def test_blood_pressure_thresholds(systolic: float, diastolic: float, flag: str | None) -> None:
+    result = build_assessment(Metrics(systolic=systolic, diastolic=diastolic), Baselines(), None, 9)
+    assert result.flags == ((flag,) if flag else ())
+    assert result.needs_doctor_note is (flag in ("bp_high", "bp_very_high"))
+
+
+def test_blood_pressure_line_report_and_prompt() -> None:
+    result = build_assessment(
+        Metrics(systolic=185, diastolic=100), Baselines(systolic=131, diastolic=83), None, 9
+    )
+    assert "185/100 mmHg = VERY HIGH (180/120 or higher); 7-day average 131/83" in result.lines[0]
+    plain = build_plain_report(result)
+    assert plain.startswith("IMPORTANT:")
+    assert "Add one sentence on blood pressure" in build_prompt("sleep", result, 9)
+    without = build_assessment(Metrics(sleep_min=450), Baselines(), None, 9)
+    assert "blood pressure" not in build_prompt("sleep", without, 9).lower()
+    assert without.urgent_note == ""
+
+
+def test_summary_is_short_and_puts_serious_flags_first() -> None:
+    result = build_assessment(RAW, BASE, 182, 9)
+    assert result.summary == (
+        "Sleep 7 h 27 · RHR 86 · HRV 29 · 78.7 kg\nCheck: resting HR up, HRV low, deep sleep very low"
+    )
+    day = build_assessment(Metrics(steps=9000, exercise_today_min=20), Baselines(), None, 9, "day")
+    assert day.summary == "9000 steps · 20 min exercise\nNothing flagged."
+    assert build_assessment(Metrics(), Baselines(), None, 1).summary.startswith(
+        "Your report is ready."
+    )

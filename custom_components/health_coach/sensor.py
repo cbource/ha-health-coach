@@ -82,6 +82,7 @@ class HealthCoachReviewSensor(SensorEntity, RestoreEntity):
             "flags": list(review.flags),
             "ai_used": review.ai_used,
             "ai_error": review.ai_error,
+            "summary": review.summary,
         }
 
     async def async_added_to_hass(self) -> None:
@@ -114,6 +115,7 @@ class HealthCoachReviewSensor(SensorEntity, RestoreEntity):
                 generated_at=generated,
                 ai_used=attributes.get("ai_used", True),
                 ai_error=attributes.get("ai_error"),
+                summary=attributes.get("summary", ""),
             )
         )
 

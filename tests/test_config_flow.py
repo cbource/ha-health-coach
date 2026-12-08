@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 from custom_components.health_coach.const import DOMAIN
 
@@ -198,3 +198,21 @@ async def test_options_delivery_rejects_unknown_notify_action(
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"notify_action": "unknown_notify_action"}
+
+
+async def test_a_notify_entity_is_accepted_but_send_message_alone_is_not(
+    hass: HomeAssistant,
+) -> None:
+    hass.states.async_set("notify.my_email", "unknown")
+    async_mock_service(hass, "notify", "send_message")
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**MINIMAL, "notify_action": "notify.send_message"}
+    )
+    assert result["errors"] == {"notify_action": "unknown_notify_action"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**MINIMAL, "notify_action": "notify.my_email"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert await hass.config_entries.async_unload(entry.entry_id)

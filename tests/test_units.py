@@ -78,3 +78,10 @@ def test_statistics_units_match_the_canonical_units() -> None:
     assert units.STATISTICS_UNITS["weight"] == {"mass": "kg"}
     assert units.STATISTICS_UNITS["distance"] == {"distance": "km"}
     assert "steps" not in units.STATISTICS_UNITS
+
+
+def test_blood_pressure_units() -> None:
+    assert units.normalise("systolic_blood_pressure", 120, "mmHg") == 120
+    assert units.normalise("diastolic_blood_pressure", 80, None) == 80
+    assert units.normalise("systolic_blood_pressure", 16, "kPa") == pytest.approx(120, rel=0.01)
+    assert units.normalise("systolic_blood_pressure", 120, "furlongs") is None
