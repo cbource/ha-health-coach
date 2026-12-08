@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- **Trend graphs on the Health Coach page:** sleep, resting heart rate, HRV, blood oxygen, blood pressure, steps and exercise over 30 days; weight and body fat over 90 days. Drawn from Home Assistant's long-term statistics, for the sensors you mapped.
+
 ## 0.4.0
 
 - **Health Coach page, added automatically.** A sidebar page shows each mapped measurement as good (green), watch (amber) or check (red), with the latest reports and a *Write now* button. Nothing to paste or configure. Administrators only by default; change it under *Configure*.

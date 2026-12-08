@@ -18,6 +18,7 @@ from .assessment import KIND_DAY, KIND_SLEEP, KIND_WEEKLY, normalise_kind
 from .const import DOMAIN
 from .manager import HealthCoachManager, ReviewResult
 from .ratings import CHECK, GOOD, WATCH, overall
+from .trends import build_trends
 
 if TYPE_CHECKING:
     from . import HealthCoachConfigEntry
@@ -135,7 +136,7 @@ class HealthCoachOverviewSensor(SensorEntity):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = [GOOD, WATCH, CHECK]
     _attr_should_poll = False
-    _unrecorded_attributes = frozenset({"items", "reports"})
+    _unrecorded_attributes = frozenset({"items", "reports", "trends"})
 
     def __init__(self, manager: HealthCoachManager) -> None:
         """Initialize."""
@@ -172,6 +173,7 @@ class HealthCoachOverviewSensor(SensorEntity):
             "entry_id": entry_id,
             "items": self._manager.overview.items,
             "reports": reports,
+            "trends": build_trends(self._manager.sensor_map),
         }
 
     async def async_added_to_hass(self) -> None:

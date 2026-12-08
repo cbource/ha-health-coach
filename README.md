@@ -177,6 +177,10 @@ Fired after every report with the same data as the action response, for your own
 
 After installing, a **Health Coach** page appears in the sidebar. Each of your measurements is **green, amber or red** (grey when it has no good or bad value), followed by the latest reports. There is nothing to set up.
 
+Below the tiles, **trend graphs** show your history: 30 days for sleep, heart, steps and exercise, and 90 days for weight, body fat and blood pressure. They come from Home Assistant's long-term statistics, so they fill in over time.
+
+To open the page when you tap a notification, set **Notification link** to `/health-coach` under *Configure*.
+
 It is visible to **administrators only** by default. Under *Configure* you can show it to all users or turn it off. The green limits match the reports; amber and red limits are general guidance, not medical limits. Resting heart rate and HRV are compared with your own 7-day average.
 
 If you prefer your own dashboard, `sensor.health_coach_overview` has the same ratings in its `items` attribute, and [`docs/examples/traffic-light-dashboard.yaml`](docs/examples/traffic-light-dashboard.yaml) is a version built from tile cards.

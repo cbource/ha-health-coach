@@ -11,6 +11,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.health_coach.assessment import Baselines, Metrics
 from custom_components.health_coach.ratings import build_ratings, overall
+from custom_components.health_coach.trends import build_trends
 
 OVERVIEW = "sensor.health_coach_overview"
 
@@ -128,3 +129,21 @@ async def test_the_page_setting(
         register.assert_not_awaited()
     else:
         assert register.await_args.kwargs["require_admin"] is admin
+
+
+def test_trends_only_for_mapped_sensors() -> None:
+    graphs = build_trends(
+        {"sleep_duration": "sensor.s", "steps": "sensor.st", "distance": "sensor.d"}
+    )
+    assert [g["entity_id"] for g in graphs] == ["sensor.s", "sensor.st"]
+    sleep, steps = graphs
+    assert (sleep["stat"], sleep["divide"], sleep["units"]) == ("max", 60, {"duration": "min"})
+    assert (steps["stat"], steps["days"], steps["chart"]) == ("change", 30, "bar")
+    assert build_trends({}) == []
+
+
+async def test_overview_sensor_lists_the_graphs(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    graphs = hass.states.get(OVERVIEW).attributes["trends"]
+    assert {"sensor.test_weight", "sensor.test_steps"} <= {g["entity_id"] for g in graphs}
