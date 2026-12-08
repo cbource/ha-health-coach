@@ -177,7 +177,7 @@ Fired after every report with the same data as the action response, for your own
 
 After installing, a **Health Coach** page appears in the sidebar. Each of your measurements is **green, amber or red** (grey when it has no good or bad value), followed by the latest reports. There is nothing to set up.
 
-Below the tiles, **trend graphs** show your history: 30 days for sleep, heart, steps and exercise, and 90 days for weight, body fat and blood pressure. They come from Home Assistant's long-term statistics, so they fill in over time.
+The page has three tabs: **Metrics**, **Trends** and **Reports**. The trend graphs show your history: 30 days for sleep, heart, steps and exercise, and 90 days for weight, body fat and blood pressure. They come from Home Assistant's long-term statistics, so they fill in over time.
 
 To open the page when you tap a notification, set **Notification link** to `/health-coach` under *Configure*.
 

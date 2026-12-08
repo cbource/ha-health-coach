@@ -16,6 +16,7 @@ from .assessment import KIND_SLEEP
 from .const import CONF_HEIGHT, DEFAULT_HEIGHT_CM
 from .manager import HealthCoachManager
 from .ratings import build_ratings
+from .units import STATISTICS_UNITS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,7 +40,18 @@ class Overview:
         """Recompute the ratings and tell the sensor."""
         metrics, baselines = await self.manager.async_collect(KIND_SLEEP)
         height = self.manager.config.get(CONF_HEIGHT, DEFAULT_HEIGHT_CM)
-        self.items = build_ratings(metrics, baselines, height)
+        items = build_ratings(metrics, baselines, height)
+        mapped = self.manager.sensor_map
+        for item in items:
+            # The page needs the source sensor for its graph, details and age.
+            key = item["key"]
+            source = "systolic_blood_pressure" if key == "blood_pressure" else key
+            entity_id = mapped.get(source)
+            state = self.hass.states.get(entity_id) if entity_id else None
+            item["entity_id"] = entity_id
+            item["updated"] = state.last_changed.isoformat() if state else None
+            item["units"] = STATISTICS_UNITS.get(source, {})
+        self.items = items
         async_dispatcher_send(self.hass, self.manager.signal)
 
     @callback

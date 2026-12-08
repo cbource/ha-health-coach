@@ -147,3 +147,12 @@ async def test_overview_sensor_lists_the_graphs(
 ) -> None:
     graphs = hass.states.get(OVERVIEW).attributes["trends"]
     assert {"sensor.test_weight", "sensor.test_steps"} <= {g["entity_id"] for g in graphs}
+
+
+async def test_items_carry_their_source_sensor(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    items = {i["key"]: i for i in hass.states.get(OVERVIEW).attributes["items"]}
+    assert items["weight"]["entity_id"] == "sensor.test_weight"
+    assert items["weight"]["units"] == {"mass": "kg"}
+    assert items["weight"]["updated"]

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- **New page layout** with three tabs: *Metrics* (grouped columns, coloured icon tiles with small graphs, a sleep summary; tap a tile for details), *Trends* and *Reports*. Follows your theme.
+
 ## 0.5.0
 
 - **Trend graphs on the Health Coach page:** sleep, resting heart rate, HRV, blood oxygen, blood pressure, steps and exercise over 30 days; weight and body fat over 90 days. Drawn from Home Assistant's long-term statistics, for the sensors you mapped.
