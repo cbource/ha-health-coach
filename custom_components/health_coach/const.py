@@ -99,4 +99,10 @@ EVENT_REVIEW: Final = "health_coach_review"
 # Dispatcher signal prefix (suffix: config entry id).
 SIGNAL_REVIEW_UPDATED: Final = f"{DOMAIN}_review_updated_"
 
+CONF_PAGE: Final = "page"
+PAGE_ADMIN: Final = "admin"
+PAGE_EVERYONE: Final = "everyone"
+PAGE_OFF: Final = "off"
+PAGE_CHOICES: Final = (PAGE_ADMIN, PAGE_EVERYONE, PAGE_OFF)
+
 STORAGE_VERSION: Final = 1

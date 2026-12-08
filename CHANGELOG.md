@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
+- **Health Coach page, added automatically.** A sidebar page shows each mapped measurement as good (green), watch (amber) or check (red), with the latest reports and a *Write now* button. Nothing to paste or configure. Administrators only by default; change it under *Configure*.
+- New `sensor.health_coach_overview` with the worst current rating, and every rating in its attributes, for your own dashboards.
+- Body fat, lean mass, distance, floors and active energy are shown but not rated (body fat ranges depend on sex and age).
 - Documentation: an optional traffic-light (green, amber, red) dashboard section in `docs/examples/`.
 
 ## 0.3.0

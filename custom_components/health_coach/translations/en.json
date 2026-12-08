@@ -52,7 +52,7 @@
         "menu_options": {
           "sensors": "Choose health sensors",
           "reports": "Reports and schedule",
-          "delivery": "AI, notifications and height"
+          "delivery": "AI, notifications, page and height"
         }
       },
       "sensors": {
@@ -105,20 +105,22 @@
         }
       },
       "delivery": {
-        "title": "AI, notifications and height",
+        "title": "AI, notifications, page and height",
         "data": {
           "ai_task_entity": "AI Task entity (optional)",
           "height_cm": "Height",
           "send_notification": "Send a notification with each report",
           "notify_action": "Notify action",
           "notification_url": "Notification link (optional)",
-          "notification_style": "Notification length"
+          "notification_style": "Notification length",
+          "page": "Health Coach page in the sidebar"
         },
         "data_description": {
           "ai_task_entity": "Leave empty for rule-based reports. If the AI fails, the rule-based report is used instead.",
           "notification_url": "Opened when you tap the notification, for example /dashboard-health/today. Empty opens the report itself.",
           "notification_style": "Automatic sends a short summary to the phone app and the full report to everything else, such as email.",
-          "notify_action": "A notify action (notify.mobile_app_your_phone) or a notify entity (notify.your_email)."
+          "notify_action": "A notify action (notify.mobile_app_your_phone) or a notify entity (notify.your_email).",
+          "page": "Shows your measurements coloured green, amber or red, and the reports. Administrators only keeps it from other household users."
         }
       }
     },
@@ -140,6 +142,14 @@
       },
       "review_weekly": {
         "name": "Weekly report"
+      },
+      "overview": {
+        "name": "Overview",
+        "state": {
+          "good": "Good",
+          "watch": "Watch",
+          "check": "Check"
+        }
       }
     }
   },
@@ -167,6 +177,13 @@
         "auto": "Automatic",
         "summary": "Short summary",
         "full": "Full report"
+      }
+    },
+    "page": {
+      "options": {
+        "admin": "Administrators only",
+        "everyone": "All users",
+        "off": "No page"
       }
     }
   },

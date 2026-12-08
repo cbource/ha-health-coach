@@ -22,6 +22,7 @@ from .const import (
     CONF_NOTIFICATION_STYLE,
     CONF_NOTIFICATION_URL,
     CONF_NOTIFY_ACTION,
+    CONF_PAGE,
     CONF_SEND_NOTIFICATION,
     CONF_SENSORS,
     CONF_SLEEP_DELAY,
@@ -40,6 +41,8 @@ from .const import (
     DEFAULT_WEEKLY_TIME,
     DOMAIN,
     NOTIFICATION_STYLES,
+    PAGE_ADMIN,
+    PAGE_CHOICES,
     SENSOR_KEYS,
     STYLE_AUTO,
     WEEKDAYS,
@@ -84,6 +87,15 @@ _STYLE = selector.SelectSelector(
         options=list(NOTIFICATION_STYLES),
         mode=selector.SelectSelectorMode.DROPDOWN,
         translation_key="notification_style",
+    )
+)
+
+
+_PAGE = selector.SelectSelector(
+    selector.SelectSelectorConfig(
+        options=list(PAGE_CHOICES),
+        mode=selector.SelectSelectorMode.DROPDOWN,
+        translation_key="page",
     )
 )
 
@@ -252,6 +264,7 @@ class HealthCoachOptionsFlow(OptionsFlowWithReload):
                         CONF_NOTIFICATION_URL: user_input.get(CONF_NOTIFICATION_URL, ""),
                         CONF_HEIGHT: user_input[CONF_HEIGHT],
                         CONF_SEND_NOTIFICATION: user_input[CONF_SEND_NOTIFICATION],
+                        CONF_PAGE: user_input.get(CONF_PAGE, PAGE_ADMIN),
                         CONF_NOTIFICATION_STYLE: user_input.get(
                             CONF_NOTIFICATION_STYLE, STYLE_AUTO
                         ),
@@ -267,6 +280,7 @@ class HealthCoachOptionsFlow(OptionsFlowWithReload):
                 vol.Optional(
                     CONF_NOTIFY_ACTION, description=_suggested(cur.get(CONF_NOTIFY_ACTION))
                 ): _TEXT,
+                vol.Required(CONF_PAGE, default=cur.get(CONF_PAGE, PAGE_ADMIN)): _PAGE,
                 vol.Required(
                     CONF_NOTIFICATION_STYLE,
                     default=cur.get(CONF_NOTIFICATION_STYLE, STYLE_AUTO),

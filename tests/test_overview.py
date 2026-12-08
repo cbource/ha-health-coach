@@ -1,0 +1,130 @@
+"""Ratings, the overview sensor and the automatic sidebar page."""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.health_coach.assessment import Baselines, Metrics
+from custom_components.health_coach.ratings import build_ratings, overall
+
+OVERVIEW = "sensor.health_coach_overview"
+
+
+def _by_key(m: Metrics, b: Baselines | None = None, height: float | None = 182) -> dict[str, str]:
+    return {i["key"]: i["rating"] for i in build_ratings(m, b or Baselines(), height)}
+
+
+@pytest.mark.parametrize(
+    ("metrics", "key", "rating"),
+    [
+        (Metrics(sleep_min=450), "sleep_duration", "good"),
+        (Metrics(sleep_min=390), "sleep_duration", "watch"),
+        (Metrics(sleep_min=600), "sleep_duration", "watch"),
+        (Metrics(sleep_min=300), "sleep_duration", "check"),
+        (Metrics(sleep_min=442, rem_min=27), "rem_sleep", "check"),
+        (Metrics(sleep_min=442, deep_min=104), "deep_sleep", "good"),
+        (Metrics(spo2=93), "blood_oxygen", "watch"),
+        (Metrics(systolic=118, diastolic=65), "blood_pressure", "good"),
+        (Metrics(systolic=125, diastolic=75), "blood_pressure", "watch"),
+        (Metrics(systolic=150, diastolic=95), "blood_pressure", "check"),
+        (Metrics(weight_kg=78.7), "weight", "good"),
+        (Metrics(weight_kg=90), "weight", "watch"),
+        (Metrics(weight_kg=120), "weight", "check"),
+        (Metrics(body_fat_pct=40), "body_fat", "none"),
+        (Metrics(steps=28), "steps", "check"),
+        (Metrics(exercise_today_min=47), "exercise_minutes", "good"),
+        (Metrics(resting_hr=79), "resting_heart_rate", "none"),
+    ],
+)
+def test_ratings(metrics: Metrics, key: str, rating: str) -> None:
+    assert _by_key(metrics)[key] == rating
+
+
+def test_heart_ratings_use_your_own_average() -> None:
+    base = Baselines(resting_hr=60, hrv=50)
+    assert _by_key(Metrics(resting_hr=64, hrv=40), base) == {
+        "resting_heart_rate": "good",
+        "heart_rate_variability": "good",
+    }
+    assert _by_key(Metrics(resting_hr=67, hrv=35), base) == {
+        "resting_heart_rate": "watch",
+        "heart_rate_variability": "watch",
+    }
+    assert set(_by_key(Metrics(resting_hr=75, hrv=20), base).values()) == {"check"}
+
+
+def test_overall_is_the_worst_rating() -> None:
+    assert overall(build_ratings(Metrics(steps=28, spo2=99), Baselines(), None)) == "check"
+    assert overall(build_ratings(Metrics(spo2=99), Baselines(), None)) == "good"
+    assert overall(build_ratings(Metrics(body_fat_pct=20), Baselines(), None)) is None
+    assert overall([]) is None
+
+
+async def test_overview_sensor_follows_the_sensors(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    state = hass.states.get(OVERVIEW)
+    assert state.state == "check"
+    assert state.attributes["health_coach_overview"] is True
+    assert state.attributes["reports"]["sleep"] == "sensor.health_coach_sleep_report"
+    items = {i["key"]: i for i in state.attributes["items"]}
+    assert items["steps"]["rating"] == "good"
+
+    hass.states.async_set("sensor.test_steps", "100", {"unit_of_measurement": "steps"})
+    await loaded.runtime_data.overview.async_refresh()
+    await hass.async_block_till_done()
+    items = {i["key"]: i for i in hass.states.get(OVERVIEW).attributes["items"]}
+    assert items["steps"]["rating"] == "check"
+
+
+@pytest.fixture
+def frontend_mocks(hass: HomeAssistant) -> Any:
+    hass.config.components.add("frontend")
+    hass.http = MagicMock()
+    hass.http.async_register_static_paths = AsyncMock()
+    register = AsyncMock()
+    remove = MagicMock()
+    with (
+        patch("custom_components.health_coach.panel.panel_custom.async_register_panel", register),
+        patch("custom_components.health_coach.panel.frontend.async_remove_panel", remove),
+    ):
+        yield register, remove
+
+
+async def test_the_page_is_added_for_admins_and_removed_with_the_entry(
+    hass: HomeAssistant, frontend_mocks: Any, loaded: MockConfigEntry
+) -> None:
+    register, remove = frontend_mocks
+    assert register.await_count == 1
+    kwargs = register.await_args.kwargs
+    assert kwargs["require_admin"] is True
+    assert kwargs["frontend_url_path"] == "health-coach"
+    assert kwargs["module_url"].startswith("/health_coach_static/panel.js?v=")
+    assert await hass.config_entries.async_remove(loaded.entry_id)
+    await hass.async_block_till_done()
+    remove.assert_called_with(hass, "health-coach")
+
+
+@pytest.mark.parametrize(("page", "admin"), [("everyone", False), ("off", None)])
+async def test_the_page_setting(
+    hass: HomeAssistant,
+    frontend_mocks: Any,
+    loaded: MockConfigEntry,
+    page: str,
+    admin: bool | None,
+) -> None:
+    register, remove = frontend_mocks
+    register.reset_mock()
+    hass.config_entries.async_update_entry(loaded, options={"page": page})
+    await hass.config_entries.async_reload(loaded.entry_id)
+    await hass.async_block_till_done()
+    remove.assert_called()
+    if admin is None:
+        register.assert_not_awaited()
+    else:
+        assert register.await_args.kwargs["require_admin"] is admin

@@ -96,6 +96,8 @@ from .units import STATISTICS_UNITS, normalise
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
+    from .overview import Overview
+
 _LOGGER = logging.getLogger(__name__)
 
 TITLES = {
@@ -156,6 +158,7 @@ class HealthCoachManager:
         self.hass = hass
         self.entry = entry
         self.last_reviews: dict[str, ReviewResult] = {}
+        self.overview: Overview  # set during entry setup
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )

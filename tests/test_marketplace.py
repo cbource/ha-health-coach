@@ -108,7 +108,7 @@ def test_manifest_keys_are_ordered_like_hassfest_wants() -> None:
 
 def test_manifest_dependencies_exist_in_core() -> None:
     for dependency in MANIFEST.get("after_dependencies", []):
-        assert dependency in {"ai_task", "recorder"}
+        assert dependency in {"ai_task", "frontend", "http", "panel_custom", "recorder"}
 
 
 def test_integration_does_not_replace_a_core_integration() -> None:

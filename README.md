@@ -173,9 +173,13 @@ The action returns the report (or, for a dry run, the assessment and prompt) as 
 
 Fired after every report with the same data as the action response, for your own automations (read it out on a speaker, log it, and so on).
 
-## Traffic-light dashboard (optional)
+## Health Coach page (automatic)
 
-[`docs/examples/traffic-light-dashboard.yaml`](docs/examples/traffic-light-dashboard.yaml) is a dashboard section where each measurement turns **green, amber or red** (grey when there is no value), using only built-in tile cards. It needs Home Assistant 2026.10 or newer for template visibility conditions. The file's comments explain what to replace. The cut-offs are general guidance, not medical limits.
+After installing, a **Health Coach** page appears in the sidebar. Each of your measurements is **green, amber or red** (grey when it has no good or bad value), followed by the latest reports. There is nothing to set up.
+
+It is visible to **administrators only** by default. Under *Configure* you can show it to all users or turn it off. The green limits match the reports; amber and red limits are general guidance, not medical limits. Resting heart rate and HRV are compared with your own 7-day average.
+
+If you prefer your own dashboard, `sensor.health_coach_overview` has the same ratings in its `items` attribute, and [`docs/examples/traffic-light-dashboard.yaml`](docs/examples/traffic-light-dashboard.yaml) is a version built from tile cards.
 
 ## Privacy
 
