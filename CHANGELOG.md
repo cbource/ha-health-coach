@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Documentation: an optional traffic-light (green, amber, red) dashboard section in `docs/examples/`.
+
 ## 0.3.0
 
 - **Blood pressure** (optional systolic and diastolic sensors), labelled with home thresholds: normal under 120/70, elevated up to 135/85, high from 135/85 (2024 ESC guideline), low under 90/60 (NHS), very high from 180/120 with a fixed urgent warning that the AI model never words or omits.

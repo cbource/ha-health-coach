@@ -173,6 +173,10 @@ The action returns the report (or, for a dry run, the assessment and prompt) as 
 
 Fired after every report with the same data as the action response, for your own automations (read it out on a speaker, log it, and so on).
 
+## Traffic-light dashboard (optional)
+
+[`docs/examples/traffic-light-dashboard.yaml`](docs/examples/traffic-light-dashboard.yaml) is a dashboard section where each measurement turns **green, amber or red** (grey when there is no value), using only built-in tile cards. It needs Home Assistant 2026.10 or newer for template visibility conditions. The file's comments explain what to replace. The cut-offs are general guidance, not medical limits.
+
 ## Privacy
 
 - All data stays in your Home Assistant. The only outside call is to the AI Task entity **you** choose, if any. Pick a local model, or none, and nothing leaves your network.
