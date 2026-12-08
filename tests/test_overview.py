@@ -7,6 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.health_coach.assessment import Baselines, Metrics
@@ -156,3 +158,55 @@ async def test_items_carry_their_source_sensor(
     assert items["weight"]["entity_id"] == "sensor.test_weight"
     assert items["weight"]["units"] == {"mass": "kg"}
     assert items["weight"]["updated"]
+
+
+def test_page_only_ratings() -> None:
+    assert _by_key(
+        Metrics(awake_min=12, respiratory=10, heart_rate=88, vo2_max=35, scale_kg=70)
+    ) == {
+        "awake": "good",
+        "respiratory_rate": "watch",
+        "heart_rate": "none",
+        "vo2_max": "none",
+        "scale_weight": "none",
+    }
+
+
+async def test_upgrade_adds_new_sensors_from_the_same_phone_only(
+    hass: HomeAssistant, sensors: None, baselines: None
+) -> None:
+    config = MockConfigEntry(domain="mobile_app")
+    config.add_to_hass(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    made = {}
+    for phone, names in (
+        ("mine", ("sleep_duration", "awake", "vo2_max")),
+        ("theirs", ("core_sleep",)),
+    ):
+        device = devices.async_get_or_create(
+            config_entry_id=config.entry_id, identifiers={("mobile_app", phone)}
+        )
+        for name in names:
+            made[name] = entities.async_get_or_create(
+                "sensor",
+                "mobile_app",
+                f"{phone}_{name}",
+                device_id=device.id,
+                suggested_object_id=f"{phone}_{name}",
+            ).entity_id
+    entry = MockConfigEntry(
+        domain="health_coach",
+        data={"sleep_duration": made["sleep_duration"], "height_cm": 180},
+        version=2,
+        minor_version=1,
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.minor_version == 2
+    assert entry.options["sensors"] == {
+        "sleep_duration": made["sleep_duration"],
+        "awake": made["awake"],
+        "vo2_max": made["vo2_max"],
+    }
+    await hass.config_entries.async_unload(entry.entry_id)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- **More readings on the page:** awake time, core sleep, breathing rate, live and walking heart rate, VO2 max and a second (bathroom) scale, with graphs for breathing rate and VO2 max. On update, those found on the same phone as your sleep sensor are added once; the scale you choose yourself. The reports are unchanged.
+
 ## 0.6.0
 
 - **New page layout** with three tabs: *Metrics* (grouped columns, coloured icon tiles with small graphs, a sleep summary; tap a tile for details), *Trends* and *Reports*. Follows your theme.

@@ -81,6 +81,12 @@ def build_ratings(m: Metrics, b: Baselines, height_cm: float | None) -> list[dic
                     f"{round(pct)}% of sleep",
                 )
 
+    if m.core_min is not None:
+        add("Sleep", "core_sleep", "Core sleep", f"{round(m.core_min)} min", NONE)
+    if m.awake_min is not None:
+        rating = GOOD if m.awake_min <= 30 else WATCH if m.awake_min <= 60 else CHECK
+        add("Sleep", "awake", "Awake", f"{round(m.awake_min)} min", rating)
+
     if m.resting_hr is not None:
         rating, note = NONE, "no average yet"
         if b.resting_hr is not None:
@@ -107,6 +113,19 @@ def build_ratings(m: Metrics, b: Baselines, height_cm: float | None) -> list[dic
         value = f"{round(m.systolic)}/{round(m.diastolic)}"
         add("Heart", "blood_pressure", "Blood pressure", value, rating, label)
 
+    if m.respiratory is not None:
+        if 12 <= m.respiratory <= 20:
+            rating = GOOD
+        else:
+            rating = WATCH if 10 <= m.respiratory <= 24 else CHECK
+        value = f"{round(m.respiratory)} /min"
+        add("Heart", "respiratory_rate", "Breathing rate", value, rating)
+    if m.heart_rate is not None:
+        add("Heart", "heart_rate", "Heart rate", f"{round(m.heart_rate)} bpm", NONE)
+    if m.walking_hr is not None:
+        value = f"{round(m.walking_hr)} bpm"
+        add("Heart", "walking_heart_rate", "Walking heart rate", value, NONE)
+
     if m.weight_kg is not None:
         index = bmi(m.weight_kg, height_cm)
         rating, note = NONE, ""
@@ -122,6 +141,9 @@ def build_ratings(m: Metrics, b: Baselines, height_cm: float | None) -> list[dic
     if m.lean_mass_kg is not None:
         add("Body", "lean_body_mass", "Lean mass", f"{m.lean_mass_kg:.1f} kg", NONE)
 
+    if m.scale_kg is not None:
+        add("Body", "scale_weight", "Scale (latest, anyone)", f"{m.scale_kg:.1f} kg", NONE)
+
     if m.steps is not None:
         rating = _band(m.steps, STEPS_MODERATE, STEPS_LOW)
         add("Activity", "steps", "Steps today", f"{round(m.steps):,}", rating)
@@ -136,6 +158,8 @@ def build_ratings(m: Metrics, b: Baselines, height_cm: float | None) -> list[dic
     if m.active_energy_kcal is not None:
         value = f"{round(m.active_energy_kcal)} kcal"
         add("Activity", "active_energy", "Active energy", value, NONE, "rough")
+    if m.vo2_max is not None:
+        add("Activity", "vo2_max", "VO2 max", f"{m.vo2_max:.1f}", NONE)
     return items
 
 

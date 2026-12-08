@@ -25,6 +25,14 @@ CONF_FLIGHTS: Final = "flights_climbed"
 CONF_ACTIVE_ENERGY: Final = "active_energy"
 CONF_SYSTOLIC: Final = "systolic_blood_pressure"
 CONF_DIASTOLIC: Final = "diastolic_blood_pressure"
+# Shown on the Health Coach page only; the reports do not use them.
+CONF_AWAKE: Final = "awake"
+CONF_CORE: Final = "core_sleep"
+CONF_RESPIRATORY: Final = "respiratory_rate"
+CONF_HEART_RATE: Final = "heart_rate"
+CONF_WALKING_HR: Final = "walking_heart_rate"
+CONF_VO2: Final = "vo2_max"
+CONF_SCALE: Final = "scale_weight"
 
 SENSOR_KEYS: Final = (
     CONF_SLEEP,
@@ -43,6 +51,23 @@ SENSOR_KEYS: Final = (
     CONF_ACTIVE_ENERGY,
     CONF_SYSTOLIC,
     CONF_DIASTOLIC,
+    CONF_AWAKE,
+    CONF_CORE,
+    CONF_RESPIRATORY,
+    CONF_HEART_RATE,
+    CONF_WALKING_HR,
+    CONF_VO2,
+    CONF_SCALE,
+)
+
+# Added in 0.7.0 and filled in once from the same device on upgrade.
+PAGE_ONLY_KEYS: Final = (
+    CONF_AWAKE,
+    CONF_CORE,
+    CONF_RESPIRATORY,
+    CONF_HEART_RATE,
+    CONF_WALKING_HR,
+    CONF_VO2,
 )
 
 # Options key that holds the full sensor mapping once it was edited.

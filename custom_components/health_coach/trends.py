@@ -10,11 +10,13 @@ from .const import (
     CONF_DIASTOLIC,
     CONF_EXERCISE,
     CONF_HRV,
+    CONF_RESPIRATORY,
     CONF_RHR,
     CONF_SLEEP,
     CONF_SPO2,
     CONF_STEPS,
     CONF_SYSTOLIC,
+    CONF_VO2,
     CONF_WEIGHT,
 )
 from .units import STATISTICS_UNITS
@@ -27,12 +29,14 @@ _GRAPHS = (
     (CONF_RHR, "Resting heart rate", "bpm", "mean", 30, "line"),
     (CONF_HRV, "HRV", "ms", "mean", 30, "line"),
     (CONF_SPO2, "Blood oxygen", "%", "mean", 30, "line"),
+    (CONF_RESPIRATORY, "Breathing rate", "/min", "mean", 30, "line"),
     (CONF_SYSTOLIC, "Blood pressure, systolic", "mmHg", "mean", 90, "line"),
     (CONF_DIASTOLIC, "Blood pressure, diastolic", "mmHg", "mean", 90, "line"),
     (CONF_WEIGHT, "Weight", "kg", "mean", 90, "line"),
     (CONF_BODY_FAT, "Body fat", "%", "mean", 90, "line"),
     (CONF_STEPS, "Steps", "", "change", 30, "bar"),
     (CONF_EXERCISE, "Exercise", "min", "change", 30, "bar"),
+    (CONF_VO2, "VO2 max", "", "mean", 90, "line"),
 )
 
 

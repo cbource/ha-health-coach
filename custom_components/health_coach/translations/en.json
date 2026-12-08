@@ -23,7 +23,14 @@
           "height_cm": "Height",
           "notify_action": "Notify action (optional)",
           "systolic_blood_pressure": "Blood pressure, systolic",
-          "diastolic_blood_pressure": "Blood pressure, diastolic"
+          "diastolic_blood_pressure": "Blood pressure, diastolic",
+          "awake": "Awake during the night",
+          "core_sleep": "Core or light sleep",
+          "respiratory_rate": "Breathing rate",
+          "heart_rate": "Heart rate (latest)",
+          "walking_heart_rate": "Walking heart rate",
+          "vo2_max": "VO2 max",
+          "scale_weight": "Bathroom scale (second weight)"
         },
         "data_description": {
           "sleep_duration": "Last night's sleep. Any unit (minutes or hours) works. It also tells Health Coach when you woke up.",
@@ -33,7 +40,14 @@
           "active_energy": "Some platforms count one workout twice, so this is shown as a rough number.",
           "ai_task_entity": "A local model (for example Ollama) keeps your health data at home. Leave empty for rule-based reports.",
           "notify_action": "A notify action (notify.mobile_app_your_phone) or a notify entity (notify.your_email). Leave empty to only update the sensors.",
-          "systolic_blood_pressure": "Optional. Choose both numbers. A reading unchanged for 7 days is left out."
+          "systolic_blood_pressure": "Optional. Choose both numbers. A reading unchanged for 7 days is left out.",
+          "awake": "Optional. Shown on the Health Coach page only.",
+          "core_sleep": "Optional. Shown on the Health Coach page only.",
+          "respiratory_rate": "Optional. Shown on the Health Coach page only.",
+          "heart_rate": "Optional. Shown on the Health Coach page only.",
+          "walking_heart_rate": "Optional. Shown on the Health Coach page only.",
+          "vo2_max": "Optional. Shown on the Health Coach page only.",
+          "scale_weight": "Optional, page only. For a scale connected directly, which may show anyone who stepped on it."
         }
       }
     },
@@ -74,7 +88,14 @@
           "flights_climbed": "Floors climbed (daily total)",
           "active_energy": "Active energy (daily total)",
           "systolic_blood_pressure": "Blood pressure, systolic",
-          "diastolic_blood_pressure": "Blood pressure, diastolic"
+          "diastolic_blood_pressure": "Blood pressure, diastolic",
+          "awake": "Awake during the night",
+          "core_sleep": "Core or light sleep",
+          "respiratory_rate": "Breathing rate",
+          "heart_rate": "Heart rate (latest)",
+          "walking_heart_rate": "Walking heart rate",
+          "vo2_max": "VO2 max",
+          "scale_weight": "Bathroom scale (second weight)"
         },
         "data_description": {
           "sleep_duration": "Last night's sleep. Any unit (minutes or hours) works. It also tells Health Coach when you woke up.",
@@ -82,7 +103,14 @@
           "distance": "Any distance unit works (km, m, mi).",
           "exercise_minutes": "Active or exercise minutes so far today. Not every platform has one; leave empty if not.",
           "active_energy": "Some platforms count one workout twice, so this is shown as a rough number.",
-          "systolic_blood_pressure": "Optional. Choose both numbers. A reading unchanged for 7 days is left out."
+          "systolic_blood_pressure": "Optional. Choose both numbers. A reading unchanged for 7 days is left out.",
+          "awake": "Optional. Shown on the Health Coach page only.",
+          "core_sleep": "Optional. Shown on the Health Coach page only.",
+          "respiratory_rate": "Optional. Shown on the Health Coach page only.",
+          "heart_rate": "Optional. Shown on the Health Coach page only.",
+          "walking_heart_rate": "Optional. Shown on the Health Coach page only.",
+          "vo2_max": "Optional. Shown on the Health Coach page only.",
+          "scale_weight": "Optional, page only. For a scale connected directly, which may show anyone who stepped on it."
         }
       },
       "reports": {

@@ -118,6 +118,7 @@ Add the integration with **Settings > Devices & services > Add integration > Hea
 | Resting heart rate, HRV, blood oxygen | Recovery, in every report |
 | Weight, body fat, lean body mass | Body composition, in the sleep and weekly reports |
 | Exercise minutes, steps, distance, floors climbed (daily totals that reset at midnight) | Day report, training in the sleep report |
+| Awake, core sleep, breathing rate, heart rate, walking heart rate, VO2 max, second scale | Health Coach page only |
 | Blood pressure, systolic and diastolic | Latest home reading and 7-day average, in every report |
 | Active energy (daily total) | Day report, shown as a rough number because some platforms count one workout twice |
 

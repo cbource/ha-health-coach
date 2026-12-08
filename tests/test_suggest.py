@@ -107,3 +107,21 @@ def test_two_phones_are_ambiguous_so_nothing_is_guessed() -> None:
 def test_non_sensors_and_nothing_at_all() -> None:
     assert suggest_sensors(["light.sleep_duration", "switch.steps"]) == {}
     assert suggest_sensors([]) == {}
+
+
+def test_page_only_sensors() -> None:
+    found = suggest_sensors(
+        [
+            "sensor.p_awake",
+            "sensor.p_core_sleep",
+            "sensor.p_respiratory_rate",
+            "sensor.p_heart_rate",
+            "sensor.p_resting_heart_rate",
+            "sensor.p_walking_heart_rate_average",
+            "sensor.p_vo2_max",
+        ]
+    )
+    assert found["heart_rate"] == "sensor.p_heart_rate"
+    assert found["walking_heart_rate"] == "sensor.p_walking_heart_rate_average"
+    assert {"awake", "core_sleep", "respiratory_rate", "vo2_max"} <= set(found)
+    assert "scale_weight" not in found

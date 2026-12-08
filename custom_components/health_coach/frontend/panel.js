@@ -35,11 +35,19 @@ const ICONS = {
   distance: "mdi:map-marker-distance",
   flights_climbed: "mdi:stairs-up",
   active_energy: "mdi:fire",
+  awake: "mdi:eye",
+  core_sleep: "mdi:sleep",
+  respiratory_rate: "mdi:lungs",
+  heart_rate: "mdi:heart",
+  walking_heart_rate: "mdi:walk",
+  vo2_max: "mdi:lungs",
+  scale_weight: "mdi:weight",
 };
 // Tiles that carry a small graph, and how many days it covers.
 const SPARKS = {
   resting_heart_rate: 7,
   heart_rate_variability: 7,
+  heart_rate: 7,
   blood_oxygen: 7,
   blood_pressure: 30,
   weight: 30,

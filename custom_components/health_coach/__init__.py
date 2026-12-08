@@ -17,9 +17,11 @@ from homeassistant.core import (
     ServiceCall,
     ServiceResponse,
     SupportsResponse,
+    callback,
 )
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
 from .assessment import KIND_SLEEP, KINDS, LEGACY_KIND_DAILY
@@ -28,15 +30,19 @@ from .const import (
     ATTR_DRY_RUN,
     ATTR_KIND,
     ATTR_NOTIFY,
+    CONF_SENSORS,
+    CONF_SLEEP,
     CONF_SLEEP_ENABLED,
     DOMAIN,
     LEGACY_DAILY_ENABLED,
     LEGACY_DAILY_TIME,
+    PAGE_ONLY_KEYS,
     SERVICE_GENERATE_REVIEW,
 )
-from .manager import HealthCoachManager
+from .manager import HealthCoachManager, sensor_map_for_entry
 from .overview import Overview
 from .panel import async_update_panel
+from .suggest import suggest_sensors
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,6 +103,22 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+@callback
+def _same_device_sensors(hass: HomeAssistant, mapped: dict[str, str]) -> dict[str, str]:
+    """Find the page-only sensors on the device that holds the sleep sensor.
+
+    Only that device is searched, so another person's phone is never picked.
+    """
+    registry = er.async_get(hass)
+    anchor = mapped.get(CONF_SLEEP) or next(iter(mapped.values()), None)
+    entity = registry.async_get(anchor) if anchor else None
+    if entity is None or entity.device_id is None:
+        return {}
+    siblings = [e.entity_id for e in er.async_entries_for_device(registry, entity.device_id)]
+    found = suggest_sensors(siblings)
+    return {key: found[key] for key in PAGE_ONLY_KEYS if key in found and key not in mapped}
+
+
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate older config entries."""
     if entry.version > 2:
@@ -112,6 +134,13 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         options.setdefault("day_enabled", False)
         hass.config_entries.async_update_entry(entry, options=options, version=2)
         _LOGGER.debug("Migrated Health Coach entry %s to version 2", entry.entry_id)
+    if entry.minor_version < 2:
+        # Runs once, so a sensor you remove later stays removed.
+        mapped = sensor_map_for_entry(entry)
+        options = dict(entry.options)
+        if added := _same_device_sensors(hass, mapped):
+            options[CONF_SENSORS] = {**mapped, **added}
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
     return True
 
 

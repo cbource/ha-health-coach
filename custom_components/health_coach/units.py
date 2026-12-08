@@ -22,20 +22,27 @@ from homeassistant.util.unit_conversion import (
 
 from .const import (
     CONF_ACTIVE_ENERGY,
+    CONF_AWAKE,
     CONF_BODY_FAT,
+    CONF_CORE,
     CONF_DEEP,
     CONF_DIASTOLIC,
     CONF_DISTANCE,
     CONF_EXERCISE,
     CONF_FLIGHTS,
+    CONF_HEART_RATE,
     CONF_HRV,
     CONF_LEAN,
     CONF_REM,
+    CONF_RESPIRATORY,
     CONF_RHR,
+    CONF_SCALE,
     CONF_SLEEP,
     CONF_SPO2,
     CONF_STEPS,
     CONF_SYSTOLIC,
+    CONF_VO2,
+    CONF_WALKING_HR,
     CONF_WEIGHT,
 )
 
@@ -178,6 +185,13 @@ _NORMALISERS: dict[str, Callable[[float, str | None], float | None]] = {
     CONF_DISTANCE: to_km,
     CONF_ACTIVE_ENERGY: to_kcal,
     CONF_SYSTOLIC: to_mmhg,
+    CONF_AWAKE: to_minutes,
+    CONF_CORE: to_minutes,
+    CONF_RESPIRATORY: to_count,
+    CONF_HEART_RATE: to_bpm,
+    CONF_WALKING_HR: to_bpm,
+    CONF_VO2: to_count,
+    CONF_SCALE: to_kg,
     CONF_DIASTOLIC: to_mmhg,
 }
 
@@ -193,6 +207,9 @@ STATISTICS_UNITS: dict[str, dict[str, str]] = {
     CONF_LEAN: {"mass": "kg"},
     CONF_DISTANCE: {"distance": "km"},
     CONF_SYSTOLIC: {"pressure": "mmHg"},
+    CONF_AWAKE: {"duration": "min"},
+    CONF_CORE: {"duration": "min"},
+    CONF_SCALE: {"mass": "kg"},
     CONF_DIASTOLIC: {"pressure": "mmHg"},
 }
 

@@ -100,6 +100,13 @@ class Metrics:
     active_energy_kcal: float | None = None
     systolic: float | None = None
     diastolic: float | None = None
+    awake_min: float | None = None
+    core_min: float | None = None
+    respiratory: float | None = None
+    heart_rate: float | None = None
+    walking_hr: float | None = None
+    vo2_max: float | None = None
+    scale_kg: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

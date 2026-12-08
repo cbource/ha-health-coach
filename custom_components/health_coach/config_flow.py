@@ -129,6 +129,7 @@ class HealthCoachConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Health Coach."""
 
     VERSION = 2
+    MINOR_VERSION = 2
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose the sensors, optionally an AI Task entity, and a notify action."""
